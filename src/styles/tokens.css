@@ -1,0 +1,412 @@
+/* ==========================================================================
+   DESIGN TOKENS — WARM EDITORIAL ATELIER + OBSIDIAN VISITING CARD
+   --------------------------------------------------------------------------
+   - Perceptually tuned OKLCH values with explicit sRGB hex fallbacks.
+   - Zero pure #000000 / #FFFFFF harsh contrast.
+   - Zero generic AI purple/blue gradients.
+   - Consistent warm neutral temperature throughout.
+   ========================================================================== */
+
+:root {
+  /* Typography — Poppins across all display, UI, body, and metadata text */
+  --font-display: 'Poppins', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Poppins', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Poppins', system-ui, -apple-system, sans-serif;
+
+  /* Primitives & Semantic Light Surfaces (Pure Black & White Monochrome) */
+  --bg-canvas: #ffffff;
+
+  --bg-surface: #ffffff;
+
+  --bg-inset: #f4f4f4;
+
+  --bg-inset-hover: #e6e6e6;
+
+  /* Ink Hierarchy (Pure Black & Neutral Grayscale on #FFFFFF) */
+  --text-primary: #000000;
+
+  --text-muted: #4a4a4a;
+
+  --text-subtle: #666666;
+
+  /* Hairline Borders */
+  --border-default: #dcdcdc;
+
+  --border-strong: #9e9e9e;
+
+  /* Monochrome Primary Accent (Pure Black CTAs & Links) */
+  --accent: #000000;
+
+  --accent-hover: #262626;
+
+  --accent-text: #000000;
+
+  --accent-soft: #f4f4f4;
+
+  --accent-border: #cccccc;
+
+  --text-on-accent: #ffffff;
+
+  /* Semantic Status & Price Tier Tokens (Monochrome) */
+  --free-bg: #f4f4f4;
+
+  --free-text: #000000;
+
+  --free-border: #cccccc;
+
+  --warning-bg: #f5f5f5;
+  --warning-text: #111111;
+  --warning-border: #bbbbbb;
+
+  /* Visiting-Card Footer Pure Black Architectural Stock */
+  --plinth-bg: #000000;
+
+  --card-dark-bg: #0a0a0a;
+
+  --card-dark-elevated: #161616;
+
+  --card-dark-hover: #262626;
+
+  --card-dark-border: #303030;
+
+  --text-on-dark: #ffffff;
+
+  --text-on-dark-muted: #b5b5b5;
+
+  --foil-accent: #ffffff;
+
+  --foil-accent-hover: #e0e0e0;
+
+  /* Type Scale */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: clamp(1.55rem, 2.4vw, 2.15rem);
+  --text-hero: clamp(2.2rem, 4.1vw, 3.6rem);
+
+  /* Systematic Spacing Scale (multiples of 4px) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+
+  /* Consistent Border Radii */
+  --radius-btn: 0px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* Glass & Elevation Surface Tokens (Monochrome Frosted Glass) */
+  --glass-bg: rgba(255, 255, 255, 0.74);
+  --glass-header-bg: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(0, 0, 0, 0.11);
+  --glass-border-hover: rgba(0, 0, 0, 0.24);
+  --glass-blur: blur(18px);
+  --glass-dark-bg: rgba(12, 12, 12, 0.86);
+  --glass-dark-border: rgba(255, 255, 255, 0.14);
+
+  /* Depth & Elevation Shadows */
+  --shadow-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 14px 36px rgba(0, 0, 0, 0.08),
+    0 2px 8px rgba(0, 0, 0, 0.04);
+  --shadow-card-hover:
+    inset 0 1px 0 #ffffff,
+    0 20px 48px rgba(0, 0, 0, 0.12),
+    0 4px 12px rgba(0, 0, 0, 0.05);
+  --shadow-header:
+    inset 0 -1px 0 rgba(0, 0, 0, 0.06),
+    0 8px 28px rgba(0, 0, 0, 0.05);
+  --shadow-visiting-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 28px 64px rgba(0, 0, 0, 0.65),
+    0 4px 12px rgba(0, 0, 0, 0.4);
+
+  /* Z-index Scale */
+  --z-base: 0;
+  --z-header: 20;
+  --z-drawer: 40;
+  --z-skip: 50;
+  --z-loader: 60;
+
+  /* Motion */
+  --ease-atelier: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 160ms;
+  --duration-med: 280ms;
+  --duration-card: 520ms;
+}
+
+/* ==========================================================================
+   PALETTE 1: SWISS COBALT & CRISP PAPER (LIGHT)
+   ========================================================================== */
+:root[data-palette='cobalt-studio'] {
+  --bg-canvas: #f4f6fa;
+  --bg-canvas: oklch(97% 0.006 250);
+  --bg-surface: #fcfdff;
+  --bg-surface: oklch(99.2% 0.003 250);
+  --bg-inset: #e8edf5;
+  --bg-inset: oklch(93.5% 0.012 250);
+  --bg-inset-hover: #dde5f0;
+  --bg-inset-hover: oklch(90.5% 0.016 250);
+
+  --text-primary: #0f172a;
+  --text-primary: oklch(20% 0.025 258);
+  --text-muted: #475569;
+  --text-muted: oklch(44% 0.028 255);
+  --text-subtle: #5a687c;
+  --text-subtle: oklch(51% 0.026 255);
+
+  --border-default: #d2dbe7;
+  --border-default: oklch(88% 0.015 252);
+  --border-strong: #b4c2d4;
+  --border-strong: oklch(79% 0.02 252);
+
+  --accent: #1d4ed8;
+  --accent: oklch(48% 0.2 260);
+  --accent-hover: #1e40af;
+  --accent-hover: oklch(41% 0.19 260);
+  --accent-text: #1d4ed8;
+  --accent-text: oklch(46% 0.195 260);
+  --accent-soft: #e8effe;
+  --accent-soft: oklch(95% 0.025 260);
+  --accent-border: #bfd3fc;
+  --accent-border: oklch(85% 0.065 260);
+  --text-on-accent: #fcfdff;
+
+  --free-bg: #e6f4ee;
+  --free-text: #135d43;
+  --free-border: #b3dac8;
+
+  --plinth-bg: #0b1120;
+  --card-dark-bg: #11192c;
+  --card-dark-elevated: #19233a;
+  --card-dark-hover: #222f4d;
+  --card-dark-border: #2a3959;
+  --text-on-dark: #f1f5f9;
+  --text-on-dark-muted: #a6b4c8;
+  --foil-accent: #60a5fa;
+  --foil-accent-hover: #93c5fd;
+}
+
+/* ==========================================================================
+   PALETTE 2: JADE INK & MINERAL IVORY (LIGHT)
+   ========================================================================== */
+:root[data-palette='jade-ivory'] {
+  --bg-canvas: #f3f6f4;
+  --bg-canvas: oklch(96.8% 0.006 160);
+  --bg-surface: #fbfdfb;
+  --bg-surface: oklch(99% 0.003 160);
+  --bg-inset: #e4ebe7;
+  --bg-inset: oklch(92.8% 0.012 162);
+  --bg-inset-hover: #d8e2dc;
+  --bg-inset-hover: oklch(89.5% 0.016 162);
+
+  --text-primary: #101b16;
+  --text-primary: oklch(21% 0.018 162);
+  --text-muted: #3e5248;
+  --text-muted: oklch(42% 0.022 162);
+  --text-subtle: #50665b;
+  --text-subtle: oklch(49% 0.022 162);
+
+  --border-default: #cedad3;
+  --border-default: oklch(87% 0.015 162);
+  --border-strong: #aec2b6;
+  --border-strong: oklch(78% 0.02 162);
+
+  --accent: #0f766e;
+  --accent: oklch(50% 0.115 178);
+  --accent-hover: #115e59;
+  --accent-hover: oklch(43% 0.105 178);
+  --accent-text: #0f6b64;
+  --accent-text: oklch(46% 0.11 178);
+  --accent-soft: #e6f4f1;
+  --accent-soft: oklch(95% 0.024 178);
+  --accent-border: #b6ded6;
+  --accent-border: oklch(85% 0.055 178);
+  --text-on-accent: #fbfdfb;
+
+  --free-bg: #e5f3ea;
+  --free-text: #155c37;
+  --free-border: #b4d9c1;
+
+  --plinth-bg: #0b1411;
+  --card-dark-bg: #111f1b;
+  --card-dark-elevated: #192b26;
+  --card-dark-hover: #213832;
+  --card-dark-border: #2a453d;
+  --text-on-dark: #eff5f2;
+  --text-on-dark-muted: #a4b8af;
+  --foil-accent: #4fd1b5;
+  --foil-accent-hover: #7de3cd;
+}
+
+/* ==========================================================================
+   PALETTE 3: NOIR CARBON & GALLERY VERMILION (LIGHT)
+   ========================================================================== */
+:root[data-palette='noir-crimson'] {
+  --bg-canvas: #f7f7f7;
+  --bg-canvas: oklch(97.5% 0 0);
+  --bg-surface: #ffffff;
+  --bg-inset: #ececec;
+  --bg-inset-hover: #e1e1e1;
+
+  --text-primary: #141414;
+  --text-muted: #505050;
+  --text-subtle: #666666;
+
+  --border-default: #d9d9d9;
+  --border-strong: #b8b8b8;
+
+  --accent: #dc2626;
+  --accent: oklch(54% 0.215 27);
+  --accent-hover: #b91c1c;
+  --accent-hover: oklch(46% 0.195 27);
+  --accent-text: #b91c1c;
+  --accent-text: oklch(46% 0.195 27);
+  --accent-soft: #fef2f2;
+  --accent-border: #f8c6c6;
+  --text-on-accent: #ffffff;
+
+  --free-bg: #eaf4ee;
+  --free-text: #166534;
+  --free-border: #b6dec5;
+
+  --plinth-bg: #0f0f0f;
+  --card-dark-bg: #171717;
+  --card-dark-elevated: #222222;
+  --card-dark-hover: #2c2c2c;
+  --card-dark-border: #333333;
+  --text-on-dark: #f5f5f5;
+  --text-on-dark-muted: #adadad;
+  --foil-accent: #f87171;
+  --foil-accent-hover: #fca5a5;
+}
+
+/* ==========================================================================
+   PALETTE 4: GRAPHITE WORKSTATION & SIGNAL AMBER (DARK)
+   ========================================================================== */
+:root[data-palette='graphite-amber'] {
+  color-scheme: dark;
+  --bg-canvas: #121316;
+  --bg-canvas: oklch(17.5% 0.006 255);
+  --bg-surface: #1a1c20;
+  --bg-surface: oklch(21.5% 0.008 255);
+  --bg-inset: #23262c;
+  --bg-inset: oklch(26% 0.01 255);
+  --bg-inset-hover: #2c3038;
+
+  --text-primary: #f1f3f5;
+  --text-muted: #adb5c2;
+  --text-subtle: #8d96a6;
+
+  --border-default: #2e323b;
+  --border-strong: #434956;
+
+  --accent: #f59e0b;
+  --accent: oklch(76% 0.165 75);
+  --accent-hover: #fbbf24;
+  --accent-hover: oklch(82% 0.155 82);
+  --accent-text: #fbbf24;
+  --accent-text: oklch(82% 0.155 82);
+  --accent-soft: #2b2312;
+  --accent-border: #634a1b;
+  --text-on-accent: #121316;
+
+  --free-bg: #142d24;
+  --free-text: #6ee7b7;
+  --free-border: #255c47;
+
+  --warning-bg: #292214;
+  --warning-text: #fcd34d;
+  --warning-border: #5c481c;
+
+  --plinth-bg: #0b0c0e;
+  --card-dark-bg: #14161a;
+  --card-dark-elevated: #1e2127;
+  --card-dark-hover: #272b33;
+  --card-dark-border: #323742;
+  --text-on-dark: #f1f3f5;
+  --text-on-dark-muted: #adb5c2;
+  --foil-accent: #fbbf24;
+  --foil-accent-hover: #fcd34d;
+
+  --glass-bg: rgba(26, 28, 32, 0.78);
+  --glass-header-bg: rgba(18, 19, 22, 0.76);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-border-hover: rgba(255, 255, 255, 0.22);
+  --shadow-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 14px 36px rgba(0, 0, 0, 0.35);
+  --shadow-card-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 20px 44px rgba(0, 0, 0, 0.45);
+}
+
+/* ==========================================================================
+   PALETTE 5: MIDNIGHT MARINE & ICE CYAN (DARK)
+   ========================================================================== */
+:root[data-palette='midnight-cyan'] {
+  color-scheme: dark;
+  --bg-canvas: #0d131d;
+  --bg-canvas: oklch(17.5% 0.025 255);
+  --bg-surface: #141c2b;
+  --bg-surface: oklch(22% 0.03 255);
+  --bg-inset: #1b2538;
+  --bg-inset: oklch(26.5% 0.035 255);
+  --bg-inset-hover: #24314a;
+
+  --text-primary: #eef2f7;
+  --text-muted: #a4b4ca;
+  --text-subtle: #889bb5;
+
+  --border-default: #26344d;
+  --border-strong: #394d70;
+
+  --accent: #22d3ee;
+  --accent: oklch(79% 0.135 205);
+  --accent-hover: #67e8f9;
+  --accent-hover: oklch(86% 0.115 205);
+  --accent-text: #67e8f9;
+  --accent-text: oklch(86% 0.115 205);
+  --accent-soft: #112a36;
+  --accent-border: #1e576e;
+  --text-on-accent: #09131a;
+
+  --free-bg: #102b28;
+  --free-text: #5eead4;
+  --free-border: #1e5952;
+
+  --warning-bg: #262216;
+  --warning-text: #fde047;
+  --warning-border: #594e22;
+
+  --plinth-bg: #070b12;
+  --card-dark-bg: #0f1623;
+  --card-dark-elevated: #172133;
+  --card-dark-hover: #1f2d45;
+  --card-dark-border: #2a3b59;
+  --text-on-dark: #eef2f7;
+  --text-on-dark-muted: #a4b4ca;
+  --foil-accent: #22d3ee;
+  --foil-accent-hover: #67e8f9;
+
+  --glass-bg: rgba(20, 28, 43, 0.78);
+  --glass-header-bg: rgba(13, 19, 29, 0.76);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-border-hover: rgba(255, 255, 255, 0.22);
+  --shadow-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 14px 36px rgba(0, 0, 0, 0.4);
+  --shadow-card-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 20px 44px rgba(0, 0, 0, 0.5);
+}
