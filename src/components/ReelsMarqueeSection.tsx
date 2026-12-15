@@ -34,7 +34,7 @@ function ReelCard({
       ([entry]) => {
         setIsCardNearViewport(entry.isIntersecting);
       },
-      { rootMargin: '120px' },
+      { rootMargin: '400px' },
     );
 
     observer.observe(el);
@@ -67,7 +67,7 @@ function ReelCard({
             loop
             muted={!isUnmuted}
             playsInline
-            preload="metadata"
+            preload="auto"
             disablePictureInPicture
             onError={() => setHasVideoError(true)}
           />

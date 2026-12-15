@@ -22,6 +22,7 @@ export const reelsConfig: ReelsSectionConfig = {
       title: 'Frontend Design in 30s',
       caption: 'Live React & CSS layout polish inside Claude Code',
       videoSrc: '/reels/reel-01.mp4',
+      posterSrc: '/reels/reel-01.poster.jpg',
       skillSlug: 'editorial-design-system-pack',
     },
     {
@@ -30,6 +31,7 @@ export const reelsConfig: ReelsSectionConfig = {
       title: 'Boundary Audit Walkthrough',
       caption: 'Catching tangled cross-module imports before merge',
       videoSrc: '/reels/reel-02.mp4',
+      posterSrc: '/reels/reel-02.poster.jpg',
       skillSlug: 'codebase-boundary-auditor',
     },
     {
@@ -37,7 +39,7 @@ export const reelsConfig: ReelsSectionConfig = {
       indexCode: '03',
       title: 'Release Gatekeeper Run',
       caption: 'Pre-publish build, secret scan & changelog check',
-      videoSrc: 'https://imgbasket.com/i/buSNi0u77uSHL8yehs5ylg.mp4',
+      videoSrc: '',
       duration: '0:28',
       skillSlug: 'release-changelog-gatekeeper',
     },
@@ -46,7 +48,7 @@ export const reelsConfig: ReelsSectionConfig = {
       indexCode: '04',
       title: 'Primary-Source Research',
       caption: 'Verifying every claim against real codebase files',
-      videoSrc: 'https://imgbasket.com/i/yu0gjfXU1-fqq2TfsffScg.mp4',
+      videoSrc: '',
       duration: '0:21',
       skillSlug: 'primary-source-research-dossier',
     },
