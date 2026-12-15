@@ -106,11 +106,11 @@
   --radius-lg: 12px;
 
   /* Glass & Elevation Surface Tokens (Monochrome Frosted Glass) */
-  --glass-bg: rgba(255, 255, 255, 0.74);
-  --glass-header-bg: rgba(255, 255, 255, 0.72);
+  --glass-bg: rgba(255, 255, 255, 0.88);
+  --glass-header-bg: rgba(255, 255, 255, 0.9);
   --glass-border: rgba(0, 0, 0, 0.11);
   --glass-border-hover: rgba(0, 0, 0, 0.24);
-  --glass-blur: blur(18px);
+  --glass-blur: blur(6px);
   --glass-dark-bg: rgba(12, 12, 12, 0.86);
   --glass-dark-border: rgba(255, 255, 255, 0.14);
 

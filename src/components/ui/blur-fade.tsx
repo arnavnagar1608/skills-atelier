@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  AnimatePresence,
   motion,
   useInView,
   type MotionProps,
@@ -35,14 +34,14 @@ export function BlurFade({
   children,
   className,
   variant,
-  duration = 0.4,
+  duration = 0.32,
   delay = 0,
   offset = 8,
   direction = 'auto',
   inView = false,
   inViewMargin = '0px',
-  once = false,
-  blur = '6px',
+  once = true,
+  blur = '0px',
   ...props
 }: BlurFadeProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -64,19 +63,25 @@ export function BlurFade({
   const hiddenOffset =
     resolvedDirection === 'right' || resolvedDirection === 'down' ? -offset : offset;
 
+  const useBlur = blur !== '0px' && blur !== '0';
+
   const defaultVariants: Variants = {
     hidden: {
       ...(isHorizontal ? { x: hiddenOffset } : { y: hiddenOffset }),
       opacity: 0,
-      filter: `blur(${blur})`,
+      ...(useBlur ? { filter: `blur(${blur})` } : {}),
     },
     visible: {
       ...(isHorizontal ? { x: 0 } : { y: 0 }),
       opacity: 1,
-      filter: 'blur(0px)',
-      transitionEnd: {
-        filter: 'none',
-      },
+      ...(useBlur
+        ? {
+            filter: 'blur(0px)',
+            transitionEnd: {
+              filter: 'none',
+            },
+          }
+        : {}),
     },
   };
   const combinedVariants = variant ?? defaultVariants;
@@ -90,26 +95,23 @@ export function BlurFade({
     hiddenFilter !== visibleFilter;
 
   return (
-    <AnimatePresence>
-      <motion.div
-        ref={ref}
-        initial="hidden"
-        animate={isInView ? 'visible' : 'hidden'}
-        exit="hidden"
-        variants={combinedVariants}
-        transition={{
-          delay: isInView ? 0.04 + delay : 0,
-          duration: isInView ? duration : Math.min(duration, 0.22),
-          ease: 'easeOut',
-          ...(shouldTransitionFilter
-            ? { filter: { duration: isInView ? duration : Math.min(duration, 0.22) } }
-            : {}),
-        }}
-        className={className}
-        {...props}
-      >
-        {children}
-      </motion.div>
-    </AnimatePresence>
+    <motion.div
+      ref={ref}
+      initial="hidden"
+      animate={isInView ? 'visible' : 'hidden'}
+      variants={combinedVariants}
+      transition={{
+        delay: isInView ? 0.03 + delay : 0,
+        duration: isInView ? duration : Math.min(duration, 0.2),
+        ease: 'easeOut',
+        ...(shouldTransitionFilter
+          ? { filter: { duration: isInView ? duration : Math.min(duration, 0.2) } }
+          : {}),
+      }}
+      className={className}
+      {...props}
+    >
+      {children}
+    </motion.div>
   );
 }

@@ -1003,28 +1003,29 @@ html.is-site-loading body {
   color: var(--text-on-accent);
 }
 
-.reels-marquee {
-  --reels-gap: clamp(0.85rem, 1.8vw, 1.35rem);
-  --reels-duration: 34s;
-  position: relative;
-  width: 100%;
-  overflow: hidden;
-  padding-block: 0.35rem 0.65rem;
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    #000 7%,
-    #000 93%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    #000 7%,
-    #000 93%,
-    transparent 100%
-  );
-}
+  .reels-marquee {
+    --reels-gap: clamp(0.85rem, 1.8vw, 1.35rem);
+    --reels-duration: 34s;
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    contain: layout style;
+    padding-block: 0.35rem 0.65rem;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      #000 7%,
+      #000 93%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      #000 7%,
+      #000 93%,
+      transparent 100%
+    );
+  }
 
 .reels-marquee__track {
   display: flex;
@@ -1066,6 +1067,7 @@ html.is-site-loading body {
   background-color: #f8f8f7;
   box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.88);
   overflow: hidden;
+  contain: layout paint style;
   transition:
     transform 220ms var(--ease-atelier),
     box-shadow 220ms var(--ease-atelier);
@@ -4220,9 +4222,9 @@ html.is-site-loading body {
   padding: var(--space-6);
   border: 1px solid var(--glass-border-strong);
   border-radius: var(--radius-control);
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.16);
 }
 
