@@ -1,0 +1,12 @@
+# Dependencies
+node_modules/
+
+# Build output & caches
+dist/
+tsconfig.tsbuildinfo
+
+# Local environment & Vercel
+.env
+.env.local
+.env.*.local
+.vercel
