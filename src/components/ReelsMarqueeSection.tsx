@@ -73,13 +73,11 @@ function ReelCard({
           />
         ) : (
           <div className="reel-card__placeholder" aria-hidden="true">
-            <span className="reel-card__slot-index">REEL {item.indexCode}</span>
             <span className="reel-card__play-badge">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
                 <path d="M8 5.5v13l10.5-6.5L8 5.5z" />
               </svg>
             </span>
-            <span className="reel-card__slot-hint">9:16 Video Slot</span>
           </div>
         )}
 
@@ -114,15 +112,6 @@ function ReelCard({
             aria-label={`Open skill for reel: ${item.title}`}
           />
         )}
-
-        <div className={`reel-card__overlay ${showVideo ? 'reel-card__overlay--video' : ''}`}>
-          <div className="reel-card__meta">
-            <span className="reel-card__code">{item.indexCode}</span>
-            {item.duration && <span className="reel-card__duration">{item.duration}</span>}
-          </div>
-          <h3 className="reel-card__title">{item.title}</h3>
-          {item.caption && <p className="reel-card__caption">{item.caption}</p>}
-        </div>
       </div>
     </article>
   );
