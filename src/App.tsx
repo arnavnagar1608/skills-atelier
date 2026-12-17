@@ -12,6 +12,7 @@ import { AuthProvider } from './context/AuthContext';
 import { CheckoutSuccessPage } from './pages/CheckoutSuccessPage';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { PodcastClipperPage } from './pages/PodcastClipperPage';
 import { SkillDetailPage } from './pages/SkillDetailPage';
 
 interface ScrollManagerProps {
@@ -68,6 +69,8 @@ function RoutedViews({ isContentReady }: RoutedViewsProps) {
         <SiteErrorBoundary resetKey={pathname}>
           <Routes>
             <Route path="/" element={<HomePage />} />
+            <Route path="/podcast-clipper" element={<PodcastClipperPage />} />
+            <Route path="/skills/podcast-clipper" element={<PodcastClipperPage />} />
             <Route path="/skills/:slug" element={<SkillDetailPage />} />
             <Route path="/checkout/success" element={<CheckoutSuccessPage />} />
             <Route path="*" element={<NotFoundPage />} />

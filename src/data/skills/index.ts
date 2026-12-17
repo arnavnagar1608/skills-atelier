@@ -1,6 +1,7 @@
 import type { SkillItem } from '../../types';
 import { boundaryAuditorSkill } from './boundary-auditor.skill';
 import { editorialDesignPackSkill } from './editorial-design-pack.skill';
+import { podcastClipperSkill } from './podcast-clipper.skill';
 import { releaseGatekeeperSkill } from './release-gatekeeper.skill';
 import { researchDossierSkill } from './research-dossier.skill';
 
@@ -18,6 +19,7 @@ export const skillsCatalog: SkillItem[] = [
   editorialDesignPackSkill,
   releaseGatekeeperSkill,
   researchDossierSkill,
+  podcastClipperSkill,
 ];
 
 export function findSkillBySlug(slug: string | undefined): SkillItem | undefined {

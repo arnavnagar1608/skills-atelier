@@ -25,6 +25,7 @@ export const siteConfig = {
 
   nav: [
     { label: 'Skills Index', to: '/#skills' },
+    { label: 'Podcast Clipper', to: '/skills/podcast-clipper' },
     { label: 'About Us', to: '/#about' },
     { label: 'Contact Card', to: '/#visiting-card' },
   ],
