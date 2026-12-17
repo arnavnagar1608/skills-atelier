@@ -16,14 +16,11 @@ const PAGE_DESCRIPTION =
 
 const TOC_ITEMS = [
   { id: 'what-it-does', label: 'What it does' },
-  { id: 'two-ways', label: 'Two ways to use it' },
-  { id: 'requirements', label: 'Requirements' },
   { id: 'install-manually', label: 'Install manually' },
   { id: 'mode-a', label: 'Use Mode A (YouTube)' },
   { id: 'mode-b', label: 'Use Mode B (local files)' },
   { id: 'install-agent', label: 'Install for an AI agent' },
   { id: 'agent-prompt', label: 'Prompt to give your AI agent' },
-  { id: 'faq', label: 'FAQ / troubleshooting' },
 ] as const;
 
 const WHAT_IT_DOES_ITEMS = [
@@ -264,61 +261,7 @@ export function PodcastClipperPage() {
               </section>
             </BlurFade>
 
-            {/* 2. TWO WAYS TO USE IT */}
-            <BlurFade inView delay={0.04}>
-              <section
-                id="two-ways"
-                className="detail-section"
-                aria-labelledby="two-ways-heading"
-              >
-                <h2 id="two-ways-heading" className="detail-section__heading">
-                  Two ways to use it
-                </h2>
-                <div className="pc-mode-grid">
-                  <div className="pc-mode-card">
-                    <span className="pc-mode-card__eyebrow">MODE A</span>
-                    <h3 className="pc-mode-card__title">AI agent mode</h3>
-                    <p className="body-text">
-                      For YouTube URLs, no API keys needed.
-                    </p>
-                  </div>
-                  <div className="pc-mode-card">
-                    <span className="pc-mode-card__eyebrow">MODE B</span>
-                    <h3 className="pc-mode-card__title">Standalone script</h3>
-                    <p className="body-text">
-                      For local video files, works offline. Optionally set{' '}
-                      <code>GEMINI_API_KEY</code> for AI-written hooks.
-                    </p>
-                  </div>
-                </div>
-              </section>
-            </BlurFade>
-
-            {/* 3. REQUIREMENTS */}
-            <BlurFade inView delay={0.04}>
-              <section
-                id="requirements"
-                className="detail-section"
-                aria-labelledby="requirements-heading"
-              >
-                <h2 id="requirements-heading" className="detail-section__heading">
-                  Requirements
-                </h2>
-                <div className="pc-note-box">
-                  <p className="body-text">
-                    <strong>Required tools:</strong> Python 3.9+, <code>ffmpeg</code>,{' '}
-                    <code>ffprobe</code>, and <code>deno</code> or <code>node</code>.
-                  </p>
-                  <p className="body-text">
-                    <strong>Fonts for best captions in standalone mode:</strong> install{' '}
-                    <code>Coolvetica Rg</code> and <code>Bebas Neue</code> (otherwise the system
-                    fallback font is used).
-                  </p>
-                </div>
-              </section>
-            </BlurFade>
-
-            {/* 4. INSTALL MANUALLY */}
+            {/* 2. INSTALL MANUALLY */}
             <BlurFade inView delay={0.04}>
               <section
                 id="install-manually"
@@ -340,7 +283,10 @@ export function PodcastClipperPage() {
                   <li className="pc-step-list__item">
                     Download and unzip so you have a folder named <code>podcast-clipper/</code>.
                   </li>
-                  <li className="pc-step-list__item">Install the requirements above.</li>
+                  <li className="pc-step-list__item">
+                    Install Python 3.9+, <code>ffmpeg</code>, <code>ffprobe</code>, and{' '}
+                    <code>deno</code> or <code>node</code>.
+                  </li>
                   <li className="pc-step-list__item">
                     Run from inside the folder ({osTab === 'windows' ? 'Windows uses python' : 'macOS / Linux uses python3'}):
                   </li>
@@ -522,36 +468,6 @@ export function PodcastClipperPage() {
                   title="Prompt to give your AI agent"
                   showLineNumbers={false}
                 />
-              </section>
-            </BlurFade>
-
-            {/* 9. FAQ / TROUBLESHOOTING */}
-            <BlurFade inView delay={0.04}>
-              <section id="faq" className="detail-section" aria-labelledby="faq-heading">
-                <h2 id="faq-heading" className="detail-section__heading">
-                  FAQ / troubleshooting
-                </h2>
-                <dl className="pc-faq-list">
-                  <div className="pc-faq-item">
-                    <dt className="pc-faq-item__q">Setup fails</dt>
-                    <dd className="pc-faq-item__a">
-                      Run the <code>doctor</code> command and install whatever it reports missing.
-                    </dd>
-                  </div>
-                  <div className="pc-faq-item">
-                    <dt className="pc-faq-item__q">Captions look plain</dt>
-                    <dd className="pc-faq-item__a">
-                      Install the <code>Coolvetica Rg</code> and <code>Bebas Neue</code> fonts.
-                    </dd>
-                  </div>
-                  <div className="pc-faq-item">
-                    <dt className="pc-faq-item__q">No API key available</dt>
-                    <dd className="pc-faq-item__a">
-                      Use Mode A, or Mode B without <code>GEMINI_API_KEY</code> (it uses the
-                      built-in offline hook engine).
-                    </dd>
-                  </div>
-                </dl>
               </section>
             </BlurFade>
           </article>
