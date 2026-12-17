@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CodeBlock } from '../components/CodeBlock';
 import { CopyButton } from '../components/CopyButton';
@@ -91,6 +91,8 @@ export function PodcastClipperPage() {
   const [osTab, setOsTab] = useState<PlatformTab>('windows');
   const [activeSection, setActiveSection] = useState<string>(TOC_ITEMS[0].id);
   const [downloadNoticeVisible, setDownloadNoticeVisible] = useState(false);
+  const [descExpanded, setDescExpanded] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const { requireAuth } = useAuth();
 
   useEffect(() => {
@@ -132,6 +134,36 @@ export function PodcastClipperPage() {
     );
 
     for (const el of elements) observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      video.pause();
+      return;
+    }
+
+    if (typeof IntersectionObserver === 'undefined') {
+      video.play().catch(() => {});
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      },
+      { rootMargin: '150px' }
+    );
+
+    observer.observe(video);
     return () => observer.disconnect();
   }, []);
 
@@ -187,7 +219,7 @@ export function PodcastClipperPage() {
 
         {/* HERO */}
         <BlurFade inView delay={0.06}>
-          <header className="skill-hero">
+          <header className="skill-hero pc-hero">
             <div className="skill-hero__top-row">
               <div className="skill-hero__title-group">
                 <span className="skill-hero__emblem">
@@ -197,31 +229,80 @@ export function PodcastClipperPage() {
               </div>
             </div>
 
-            <p className="lead-text skill-hero__desc">
-              Turn long podcasts, interviews and talking-head videos (YouTube URLs or local MP4s)
-              into vertical 9:16 Shorts, Reels and TikToks. It downloads and transcribes the video,
-              picks the best moments, and reframes each clip to follow the speakers: full-frame for
-              one speaker, 50/50 split-screen for two. It adds hook question cards, styled captions
-              and thumbnails. Agent mode needs no API keys. A standalone script handles local files
-              offline.
-            </p>
+            <div className="pc-hero-split">
+              <div className="pc-hero-copy">
+                <p className="body-text pc-hero-desc">
+                  Turn long podcasts, interviews and talking-head videos (YouTube URLs or local
+                  MP4s) into vertical 9:16 Shorts, Reels and TikToks.
+                  {descExpanded ? (
+                    <>
+                      {' '}
+                      It downloads and transcribes the video, picks the best moments, and reframes
+                      each clip to follow the speakers: full-frame for one speaker, 50/50
+                      split-screen for two. It adds hook question cards, styled captions and
+                      thumbnails. Agent mode needs no API keys. A standalone script handles local
+                      files offline.{' '}
+                      <button
+                        type="button"
+                        className="pc-desc-more-btn"
+                        aria-expanded={descExpanded}
+                        onClick={() => setDescExpanded(false)}
+                      >
+                        Show less
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      {' '}
+                      <button
+                        type="button"
+                        className="pc-desc-more-btn"
+                        aria-expanded={descExpanded}
+                        onClick={() => setDescExpanded(true)}
+                      >
+                        ...more
+                      </button>
+                    </>
+                  )}
+                </p>
 
-            <div className="pc-hero-actions">
-              <button type="button" onClick={handleDownload} className="btn btn--primary">
-                <SvgSlot name="download" size={16} surface="accent" />
-                <span>Download podcast-clipper.zip</span>
-              </button>
-              <a href="#agent-prompt" className="btn btn--secondary">
-                Copy AI Agent Prompt
-              </a>
-            </div>
+                <div className="pc-hero-actions">
+                  <button type="button" onClick={handleDownload} className="btn btn--primary">
+                    <SvgSlot name="download" size={16} surface="accent" />
+                    <span>Download podcast-clipper.zip</span>
+                  </button>
+                  <a href="#agent-prompt" className="btn btn--secondary">
+                    Copy AI Agent Prompt
+                  </a>
+                </div>
 
-            {downloadNoticeVisible && (
-              <div className="pc-download-notice" role="status">
-                <strong>podcast-clipper.zip</strong> is not uploaded yet — the download archive will
-                be added here soon. You can still follow the setup steps and agent prompt below.
+                {downloadNoticeVisible && (
+                  <div className="pc-download-notice" role="status">
+                    <strong>podcast-clipper.zip</strong> is not uploaded yet — the download archive
+                    will be added here soon. You can still follow the setup steps and agent prompt
+                    below.
+                  </div>
+                )}
               </div>
-            )}
+
+              <div className="pc-hero-media">
+                <div className="pc-phone-frame">
+                  <video
+                    ref={videoRef}
+                    className="pc-phone-video"
+                    src="/videos/podcast-clipper-phone.mp4"
+                    poster="/videos/podcast-clipper-phone.poster.jpg"
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    preload="auto"
+                    disablePictureInPicture
+                    aria-label="Podcast Clipper mobile workflow demo"
+                  />
+                </div>
+              </div>
+            </div>
           </header>
         </BlurFade>
 
