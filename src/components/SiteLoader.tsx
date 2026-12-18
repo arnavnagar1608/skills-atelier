@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Jelly } from 'ldrs/react';
 import 'ldrs/react/Jelly.css';
 import { siteConfig } from '../config/site.config';
+import { startLoaderStalkSound } from '../utils/sound';
 
 declare global {
   interface Window {
@@ -166,6 +167,7 @@ export function useInitialSiteLoader() {
     let minTimer: number | undefined;
 
     document.documentElement.classList.add('is-site-loading');
+    const loaderAudio = startLoaderStalkSound();
 
     const minDelayPromise = new Promise<void>((resolve) => {
       minTimer = window.setTimeout(resolve, siteConfig.loader.minDurationMs);
@@ -188,6 +190,7 @@ export function useInitialSiteLoader() {
     Promise.all([minDelayPromise, readinessPromise]).then(() => {
       if (cancelled) return;
 
+      loaderAudio.stop();
       document.documentElement.classList.remove('is-site-loading');
       setIsContentReady(true);
       setIsLoaderLeaving(true);
@@ -202,6 +205,7 @@ export function useInitialSiteLoader() {
     return () => {
       cancelled = true;
       abortController.abort();
+      loaderAudio.stop();
       if (minTimer !== undefined) window.clearTimeout(minTimer);
       if (fadeTimer !== undefined) window.clearTimeout(fadeTimer);
       document.documentElement.classList.remove('is-site-loading');
