@@ -235,17 +235,17 @@ export function PodcastClipperPage() {
         {/* HERO */}
         <BlurFade inView delay={0.06}>
           <header className="skill-hero pc-hero">
-            <div className="skill-hero__top-row">
-              <div className="skill-hero__title-group">
-                <span className="skill-hero__emblem">
-                  <SvgSlot name="skill-clipping" size={34} />
-                </span>
-                <h1 className="detail-title">Podcast Clipper</h1>
-              </div>
-            </div>
-
             <div className="pc-hero-split">
               <div className="pc-hero-copy">
+                <div className="skill-hero__top-row">
+                  <div className="skill-hero__title-group">
+                    <span className="skill-hero__emblem">
+                      <SvgSlot name="skill-clipping" size={34} />
+                    </span>
+                    <h1 className="detail-title">Podcast Clipper</h1>
+                  </div>
+                </div>
+
                 <p className="body-text pc-hero-desc">
                   Turn long podcasts, interviews and talking-head videos (YouTube URLs or local
                   MP4s) into vertical 9:16 Shorts, Reels and TikToks.

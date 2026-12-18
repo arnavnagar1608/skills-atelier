@@ -4639,12 +4639,16 @@ html.is-site-loading body {
   }
 }
 
+.pc-hero {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-8);
+}
+
 .pc-hero-split {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: clamp(1.5rem, 3.5vw, 3.25rem);
-  margin-top: var(--space-1);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.5rem, 3.5vw, 3rem);
 }
 
 .pc-hero-copy {
@@ -4652,6 +4656,7 @@ html.is-site-loading body {
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
+  padding-block: var(--space-3);
 }
 
 .pc-hero-desc {
@@ -4682,7 +4687,9 @@ html.is-site-loading body {
 
 .pc-hero-media {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: center;
+  padding-block: var(--space-3);
 }
 
 .pc-phone-frame {
@@ -4702,14 +4709,38 @@ html.is-site-loading body {
 }
 
 @media (max-width: 760px) {
+  .pc-hero {
+    padding-top: 0;
+  }
+
   .pc-hero-split {
     grid-template-columns: 1fr;
-    gap: var(--space-5);
+    gap: var(--space-4);
+  }
+
+  .pc-hero-copy {
+    display: contents;
+  }
+
+  .pc-hero-copy .skill-hero__top-row {
+    order: 1;
   }
 
   .pc-hero-media {
-    order: -1;
-    justify-content: center;
+    order: 2;
+    padding-block: var(--space-2);
+  }
+
+  .pc-hero-desc {
+    order: 3;
+  }
+
+  .pc-hero-actions {
+    order: 4;
+  }
+
+  .pc-download-notice {
+    order: 5;
   }
 
   .pc-phone-frame {
