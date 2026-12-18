@@ -633,7 +633,13 @@ export function startTickertapeScrollSound(): ScrollSoundHandle {
 
       const node = ctx.createBufferSource();
       node.buffer = buffer;
-      node.loop = true;
+      node.loop = false;
+      node.onended = () => {
+        if (source === node) {
+          source = null;
+          gainNode = null;
+        }
+      };
 
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.001, ctx.currentTime);
