@@ -300,7 +300,7 @@ export function startLoaderStalkSound(): LoaderAudioHandle {
           const now = ctx.currentTime;
           gainNode.gain.cancelScheduledValues(now);
           gainNode.gain.setValueAtTime(Math.max(0.001, gainNode.gain.value), now);
-          gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+          gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
           const srcToStop = source;
           window.setTimeout(() => {
             try {
@@ -309,7 +309,7 @@ export function startLoaderStalkSound(): LoaderAudioHandle {
             } catch {
               // Already stopped
             }
-          }, 160);
+          }, 80);
         } else if (source) {
           source.stop();
           source.disconnect();
@@ -677,7 +677,7 @@ export function startTickertapeScrollSound(): ScrollSoundHandle {
           const now = ctx.currentTime;
           gainNode.gain.cancelScheduledValues(now);
           gainNode.gain.setValueAtTime(Math.max(0.001, gainNode.gain.value), now);
-          gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+          gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
           const srcToStop = source;
           window.setTimeout(() => {
             try {
@@ -686,7 +686,7 @@ export function startTickertapeScrollSound(): ScrollSoundHandle {
             } catch {
               // Already stopped
             }
-          }, 160);
+          }, 80);
         } else if (source) {
           source.stop();
           source.disconnect();
@@ -849,7 +849,7 @@ export function installUserScrollSound(): () => void {
         activeHandle = null;
       }
       idleTimer = undefined;
-    }, 140);
+    }, 45);
   }
 
   window.addEventListener('scroll', onUserScroll, { passive: true });
