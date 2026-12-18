@@ -1,6 +1,4 @@
-import { useEffect, useState } from 'react';
-import { Jelly } from 'ldrs/react';
-import 'ldrs/react/Jelly.css';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { siteConfig } from '../config/site.config';
 import { startLoaderStalkSound } from '../utils/sound';
 
@@ -8,6 +6,8 @@ declare global {
   interface Window {
     /** Optional global readiness Promise a custom backend/SDK script can attach before load. */
     __ATELIER_BACKEND_READY__?: Promise<unknown>;
+    /** High-resolution timestamp captured immediately when index.html parses. */
+    __ATELIER_LOADER_START_TS__?: number;
   }
 }
 
@@ -15,11 +15,53 @@ interface SiteLoaderProps {
   leaving: boolean;
 }
 
+const INITIAL_LOADER_ID = 'initial-site-loader';
+
+function getPreRenderedLoaderEl(): HTMLElement | null {
+  if (typeof document === 'undefined') return null;
+  return document.getElementById(INITIAL_LOADER_ID);
+}
+
 /**
- * Full-screen <Jelly /> splash screen rendered above initial site markup until
- * BOTH the minimum display time (2.8s) AND full document/font/image/backend readiness finish.
+ * Full-screen Jelly splash screen.
+ * Adopts the zero-latency `#initial-site-loader` already rendered in `index.html` so the
+ * animation starts at 0ms before JS bundles arrive and never resets or flickers on hydration.
+ * Falls back to an inline SVG Jelly loader if mounted without the pre-rendered HTML node.
  */
 export function SiteLoader({ leaving }: SiteLoaderProps) {
+  const [hasPreRenderedNode] = useState<boolean>(() => Boolean(getPreRenderedLoaderEl()));
+
+  useEffect(() => {
+    const el = getPreRenderedLoaderEl();
+    if (!el) return;
+
+    el.setAttribute('aria-label', siteConfig.loader.ariaLabel);
+    const container = el.querySelector<HTMLElement>('.ij-container');
+    if (container) {
+      container.style.setProperty('--uib-size', `${siteConfig.loader.size}px`);
+      container.style.setProperty('--uib-color', siteConfig.loader.color);
+      container.style.setProperty('--uib-speed', `${siteConfig.loader.speed}s`);
+    }
+
+    if (leaving) {
+      el.classList.add('site-loader--leaving');
+    } else {
+      el.classList.remove('site-loader--leaving');
+    }
+  }, [leaving]);
+
+  if (hasPreRenderedNode) {
+    return null;
+  }
+
+  const sizeNum = parseInt(String(siteConfig.loader.size), 10) || 40;
+  const halfSize = sizeNum / 2;
+  const jellyStyle = {
+    '--uib-size': `${sizeNum}px`,
+    '--uib-color': siteConfig.loader.color,
+    '--uib-speed': `${siteConfig.loader.speed}s`,
+  } as CSSProperties;
+
   return (
     <div
       className={`site-loader ${leaving ? 'site-loader--leaving' : ''}`.trim()}
@@ -27,13 +69,44 @@ export function SiteLoader({ leaving }: SiteLoaderProps) {
       aria-live="polite"
       aria-label={siteConfig.loader.ariaLabel}
     >
-      <Jelly
-        size={siteConfig.loader.size}
-        speed={siteConfig.loader.speed}
-        color={siteConfig.loader.color}
-      />
+      <div className="ij-container" style={jellyStyle}>
+        <div className="ij-inner">
+          <svg
+            className="ij-svg"
+            x="0px"
+            y="0px"
+            viewBox={`0 0 ${sizeNum} ${halfSize}`}
+            height={halfSize}
+            width={sizeNum}
+            preserveAspectRatio="xMidYMid meet"
+            aria-hidden="true"
+          >
+            <circle className="ij-dot" />
+            <circle className="ij-dot" />
+            <defs>
+              <filter id="ij-ooze-filter">
+                <feGaussianBlur in="SourceGraphic" stdDeviation={sizeNum / 8} result="blur" />
+                <feColorMatrix
+                  in="blur"
+                  mode="matrix"
+                  values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7"
+                  result="ooze"
+                />
+                <feBlend in="SourceGraphic" in2="ooze" />
+              </filter>
+            </defs>
+          </svg>
+        </div>
+      </div>
     </div>
   );
+}
+
+function removePreRenderedLoader(): void {
+  const el = getPreRenderedLoaderEl();
+  if (el && el.parentNode) {
+    el.parentNode.removeChild(el);
+  }
 }
 
 function withSafetyTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T | void> {
@@ -147,10 +220,12 @@ function waitForPaintFrames(): Promise<void> {
 }
 
 const LOADER_FADE_MS = 280;
+let activeLoaderMountCount = 0;
 
 /**
- * Coordinates the initial splash gate: waits at least `minDurationMs` (default 2800ms)
- * AND waits until DOM assets, fonts, eager images, optional backend health, and initial paint settle.
+ * Coordinates the initial splash gate: counts elapsed time from `index.html` parse
+ * (`__ATELIER_LOADER_START_TS__`) so slow network loads don't double-wait, while fast loads
+ * still respect `minDurationMs` (default 2800ms) and full DOM/font/image/backend readiness.
  */
 export function useInitialSiteLoader() {
   const enabled: boolean = siteConfig.loader.enabled;
@@ -159,8 +234,14 @@ export function useInitialSiteLoader() {
   const [isLoaderMounted, setIsLoaderMounted] = useState<boolean>(enabled);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      window.__ATELIER_LOADER_AUDIO__?.stop();
+      document.documentElement.classList.remove('is-site-loading');
+      removePreRenderedLoader();
+      return;
+    }
 
+    activeLoaderMountCount += 1;
     let cancelled = false;
     const abortController = new AbortController();
     let fadeTimer: number | undefined;
@@ -169,8 +250,15 @@ export function useInitialSiteLoader() {
     document.documentElement.classList.add('is-site-loading');
     const loaderAudio = startLoaderStalkSound();
 
+    const bootStart =
+      typeof window.__ATELIER_LOADER_START_TS__ === 'number'
+        ? window.__ATELIER_LOADER_START_TS__
+        : performance.now();
+    const elapsedSinceHtmlParse = Math.max(0, performance.now() - bootStart);
+    const remainingMinMs = Math.max(0, siteConfig.loader.minDurationMs - elapsedSinceHtmlParse);
+
     const minDelayPromise = new Promise<void>((resolve) => {
-      minTimer = window.setTimeout(resolve, siteConfig.loader.minDurationMs);
+      minTimer = window.setTimeout(resolve, remainingMinMs);
     });
 
     const readinessPromise = (async () => {
@@ -192,11 +280,13 @@ export function useInitialSiteLoader() {
 
       loaderAudio.stop();
       document.documentElement.classList.remove('is-site-loading');
+      getPreRenderedLoaderEl()?.classList.add('site-loader--leaving');
       setIsContentReady(true);
       setIsLoaderLeaving(true);
 
       fadeTimer = window.setTimeout(() => {
         if (!cancelled) {
+          removePreRenderedLoader();
           setIsLoaderMounted(false);
         }
       }, LOADER_FADE_MS);
@@ -204,11 +294,19 @@ export function useInitialSiteLoader() {
 
     return () => {
       cancelled = true;
+      activeLoaderMountCount = Math.max(0, activeLoaderMountCount - 1);
       abortController.abort();
-      loaderAudio.stop();
       if (minTimer !== undefined) window.clearTimeout(minTimer);
       if (fadeTimer !== undefined) window.clearTimeout(fadeTimer);
-      document.documentElement.classList.remove('is-site-loading');
+
+      // Guard against React StrictMode simulated unmount-remount stopping pre-React loader audio
+      window.setTimeout(() => {
+        if (activeLoaderMountCount === 0) {
+          loaderAudio.stop();
+          document.documentElement.classList.remove('is-site-loading');
+          removePreRenderedLoader();
+        }
+      }, 0);
     };
   }, [enabled]);
 

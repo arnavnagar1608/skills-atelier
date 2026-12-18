@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { reelsConfig } from '../config/reels.config';
 import type { ReelItem } from '../types';
 import { SectionRule } from './SectionRule';
+import { useSiteReady } from './SiteReadyContext';
 import { BlurFade } from './ui/blur-fade';
 
 interface ReelCardProps {
@@ -10,6 +11,7 @@ interface ReelCardProps {
   instanceKey: string;
   isUnmuted: boolean;
   isSectionVisible: boolean;
+  isSiteReady: boolean;
   onToggleMute: (instanceKey: string) => void;
 }
 
@@ -18,6 +20,7 @@ function ReelCard({
   instanceKey,
   isUnmuted,
   isSectionVisible,
+  isSiteReady,
   onToggleMute,
 }: ReelCardProps) {
   const [hasVideoError, setHasVideoError] = useState(false);
@@ -45,14 +48,20 @@ function ReelCard({
     const video = videoRef.current;
     if (!video || !showVideo) return;
 
-    if (isSectionVisible && isCardNearViewport) {
+    if (isSiteReady && isSectionVisible && isCardNearViewport) {
       video.play().catch(() => {
         // Ignore autoplay rejection on restricted environments
       });
     } else {
       video.pause();
     }
-  }, [isSectionVisible, isCardNearViewport, showVideo]);
+  }, [isSiteReady, isSectionVisible, isCardNearViewport, showVideo]);
+
+  const preloadMode = !isSiteReady
+    ? 'none'
+    : isSectionVisible && isCardNearViewport
+      ? 'auto'
+      : 'metadata';
 
   return (
     <article ref={cardRef} className="reel-card">
@@ -63,11 +72,11 @@ function ReelCard({
             className="reel-card__video"
             src={item.videoSrc}
             poster={item.posterSrc}
-            autoPlay
+            autoPlay={isSiteReady && isSectionVisible && isCardNearViewport}
             loop
             muted={!isUnmuted}
             playsInline
-            preload="auto"
+            preload={preloadMode}
             disablePictureInPicture
             onError={() => setHasVideoError(true)}
           />
@@ -85,7 +94,12 @@ function ReelCard({
           <button
             type="button"
             className="reel-card__sound-btn"
-            onClick={() => onToggleMute(instanceKey)}
+            onClick={() => {
+              onToggleMute(instanceKey);
+              if (videoRef.current?.paused) {
+                videoRef.current.play().catch(() => {});
+              }
+            }}
             aria-label={isUnmuted ? `Mute ${item.title}` : `Unmute ${item.title}`}
             title={isUnmuted ? 'Mute audio' : 'Unmute audio'}
           >
@@ -122,6 +136,7 @@ function ReelCard({
  * Pauses animation and off-screen video decoding automatically when scrolled out of view.
  */
 export function ReelsMarqueeSection() {
+  const isSiteReady = useSiteReady();
   const [isPaused, setIsPaused] = useState(false);
   const [isSectionVisible, setIsSectionVisible] = useState(true);
   const [unmutedKey, setUnmutedKey] = useState<string | null>(null);
@@ -218,6 +233,7 @@ export function ReelsMarqueeSection() {
                   instanceKey={key}
                   isUnmuted={unmutedKey === key}
                   isSectionVisible={isSectionVisible}
+                  isSiteReady={isSiteReady}
                   onToggleMute={handleToggleMute}
                 />
               );
@@ -233,6 +249,7 @@ export function ReelsMarqueeSection() {
                   instanceKey={key}
                   isUnmuted={unmutedKey === key}
                   isSectionVisible={isSectionVisible}
+                  isSiteReady={isSiteReady}
                   onToggleMute={handleToggleMute}
                 />
               );

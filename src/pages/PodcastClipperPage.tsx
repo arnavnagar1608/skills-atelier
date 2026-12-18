@@ -8,6 +8,7 @@ import { BlurFade } from '../components/ui/blur-fade';
 import { siteConfig } from '../config/site.config';
 import { useAuth } from '../context/AuthContext';
 import { PODCAST_CLIPPER_DOWNLOAD_URL } from '../data/skills/podcast-clipper.skill';
+import { smoothScrollToElement } from '../utils/smoothScroll';
 
 type PlatformTab = 'windows' | 'unix';
 
@@ -199,6 +200,13 @@ export function PodcastClipperPage() {
     });
   }
 
+  function handleSectionJump(event: React.MouseEvent<HTMLAnchorElement>, targetId: string) {
+    event.preventDefault();
+    setActiveSection(targetId);
+    window.history.replaceState(null, '', `#${targetId}`);
+    smoothScrollToElement(targetId);
+  }
+
   const pyCmd = osTab === 'windows' ? 'python' : 'python3';
   const shellLang = osTab === 'windows' ? 'powershell' : 'bash';
   const shellLabel = osTab === 'windows' ? 'Windows (PowerShell / CMD)' : 'macOS / Linux';
@@ -291,7 +299,11 @@ export function PodcastClipperPage() {
                     <SvgSlot name="download" size={16} surface="accent" />
                     <span>Download podcast-clipper.zip</span>
                   </button>
-                  <a href="#agent-prompt" className="btn btn--secondary">
+                  <a
+                    href="#agent-prompt"
+                    className="btn btn--secondary"
+                    onClick={(e) => handleSectionJump(e, 'agent-prompt')}
+                  >
                     Copy AI Agent Prompt
                   </a>
                 </div>
@@ -311,11 +323,11 @@ export function PodcastClipperPage() {
                     ref={videoRef}
                     className="pc-phone-video"
                     src="/videos/podcast-clipper-phone.mp4"
-                    autoPlay
+                    autoPlay={isContentReady}
                     loop
                     muted
                     playsInline
-                    preload="auto"
+                    preload={isContentReady ? 'auto' : 'none'}
                     disablePictureInPicture
                     onLoadedData={(e) => {
                       if (isContentReady) {
@@ -331,12 +343,13 @@ export function PodcastClipperPage() {
           </header>
         </BlurFade>
 
-        {/* MOBILE / TABLET SECTION JUMP LINKS */}
+        {/* MOBILE / TABLET STICKY SECTION JUMP BAR */}
         <nav className="pc-mobile-toc" aria-label="Page sections">
           {TOC_ITEMS.map((item) => (
             <a
               key={item.id}
               href={`#${item.id}`}
+              onClick={(e) => handleSectionJump(e, item.id)}
               className={`pc-mobile-toc__link ${activeSection === item.id ? 'is-active' : ''}`}
             >
               {item.label}
@@ -593,6 +606,7 @@ export function PodcastClipperPage() {
                       <li key={item.id}>
                         <a
                           href={`#${item.id}`}
+                          onClick={(e) => handleSectionJump(e, item.id)}
                           className={`pc-toc-link ${activeSection === item.id ? 'is-active' : ''}`}
                         >
                           <span className="pc-toc-link__num">

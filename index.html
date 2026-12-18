@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="is-site-loading" data-palette="pure-bw">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,14 +8,417 @@
       name="description"
       content="Production-ready AI skills for coding agents and workflows, complete with installation guides, prompt templates, and instant free downloads."
     />
+    <style id="critical-loader-css">
+      html.is-site-loading,
+      html.is-site-loading body {
+        overflow: hidden;
+        height: 100%;
+        margin: 0;
+      }
+      #initial-site-loader {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        display: grid;
+        place-items: center;
+        background-color: var(--bg-canvas, #ffffff);
+        opacity: 1;
+        transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      #initial-site-loader.site-loader--leaving {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .ij-container {
+        --uib-size: 40px;
+        --uib-color: #000000;
+        --uib-speed: 0.9s;
+        --uib-dot-size: calc(var(--uib-size) / 2);
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: var(--uib-size);
+        width: var(--uib-size);
+      }
+      .ij-inner {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: calc(var(--uib-size) / 2);
+        width: var(--uib-size);
+        animation: ij-rotate calc(var(--uib-speed) * 2) linear infinite;
+        will-change: transform;
+      }
+      .ij-svg {
+        filter: url("#ij-ooze-filter");
+        overflow: visible;
+      }
+      .ij-dot {
+        cy: 50%;
+        cx: 50%;
+        r: calc(var(--uib-dot-size) / 2);
+        display: block;
+        will-change: transform;
+        fill: var(--uib-color);
+        transform-origin: center;
+        transform-box: fill-box;
+      }
+      .ij-dot:first-child {
+        animation: ij-shift-left var(--uib-speed) ease infinite;
+      }
+      .ij-dot:nth-child(2) {
+        animation: ij-shift-right var(--uib-speed) ease infinite;
+      }
+      @keyframes ij-rotate {
+        0%,
+        49.999%,
+        100% {
+          transform: none;
+        }
+        50%,
+        99.999% {
+          transform: rotate(90deg);
+        }
+      }
+      @keyframes ij-shift-left {
+        0%,
+        100% {
+          transform: scale(1) translateX(0%);
+        }
+        50% {
+          transform: scale(0.65) translateX(-75%);
+        }
+      }
+      @keyframes ij-shift-right {
+        0%,
+        100% {
+          transform: scale(1) translateX(0%);
+        }
+        50% {
+          transform: scale(0.65) translateX(75%);
+        }
+      }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
   </head>
   <body>
+    <div
+      id="initial-site-loader"
+      class="site-loader"
+      role="status"
+      aria-live="polite"
+      aria-label="Loading site content"
+    >
+      <div class="ij-container">
+        <div class="ij-inner">
+          <svg
+            class="ij-svg"
+            x="0px"
+            y="0px"
+            viewBox="0 0 40 20"
+            height="20"
+            width="40"
+            preserveAspectRatio="xMidYMid meet"
+            aria-hidden="true"
+          >
+            <circle class="ij-dot"></circle>
+            <circle class="ij-dot"></circle>
+            <defs>
+              <filter id="ij-ooze-filter">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur"></feGaussianBlur>
+                <feColorMatrix
+                  in="blur"
+                  mode="matrix"
+                  values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7"
+                  result="ooze"
+                ></feColorMatrix>
+                <feBlend in="SourceGraphic" in2="ooze"></feBlend>
+              </filter>
+            </defs>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        window.__ATELIER_LOADER_START_TS__ =
+          typeof performance !== 'undefined' ? performance.now() : Date.now();
+
+        var B64 = /*__LOADER_AUDIO_B64_START__*/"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"/*__LOADER_AUDIO_B64_END__*/;
+        if (!B64) return;
+
+        var raw = atob(B64);
+        var len = raw.length;
+        var bytes = new Uint8Array(len);
+        for (var i = 0; i < len; i++) bytes[i] = raw.charCodeAt(i);
+        window.__ATELIER_LOADER_BYTES__ = bytes;
+
+        var stopped = false;
+        var source = null;
+        var gainNode = null;
+        var decodedBuf = null;
+        var htmlAudio = null;
+        var blobUrl = null;
+        var listenersAttached = false;
+
+        var AudioCtx = window.AudioContext || window.webkitAudioContext;
+        var ctx = null;
+        if (AudioCtx) {
+          try {
+            ctx = new AudioCtx({ latencyHint: 'interactive' });
+            window.__ATELIER_AUDIO_CTX__ = ctx;
+          } catch (e) {}
+        }
+
+        function stopHtmlFallback() {
+          if (htmlAudio) {
+            try {
+              htmlAudio.pause();
+              htmlAudio.removeAttribute('src');
+              htmlAudio.load();
+            } catch (e) {}
+            htmlAudio = null;
+          }
+          if (blobUrl) {
+            try {
+              URL.revokeObjectURL(blobUrl);
+            } catch (e) {}
+            blobUrl = null;
+          }
+        }
+
+        function startWebAudioSync() {
+          if (stopped || source || !ctx || !decodedBuf) return false;
+          if (ctx.state !== 'running') return false;
+          try {
+            stopHtmlFallback();
+            var node = ctx.createBufferSource();
+            node.buffer = decodedBuf;
+            node.loop = true;
+
+            var gain = ctx.createGain();
+            var now = ctx.currentTime;
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(1.35, now + 0.06);
+
+            var limiter = ctx.createDynamicsCompressor();
+            limiter.threshold.value = -10;
+            limiter.knee.value = 6;
+            limiter.ratio.value = 4;
+            limiter.attack.value = 0.003;
+            limiter.release.value = 0.15;
+
+            node.connect(gain);
+            gain.connect(limiter);
+            limiter.connect(ctx.destination);
+            node.start(0);
+
+            source = node;
+            gainNode = gain;
+            detachListeners();
+            return true;
+          } catch (e) {
+            return false;
+          }
+        }
+
+        function tryHtmlAudioFallback() {
+          if (stopped || source || htmlAudio) return;
+          try {
+            blobUrl = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+            var a = new Audio(blobUrl);
+            a.loop = true;
+            a.preload = 'auto';
+            a.volume = 1;
+            htmlAudio = a;
+            var p = a.play();
+            if (p && typeof p.then === 'function') {
+              p.then(function () {
+                if (stopped || source) {
+                  stopHtmlFallback();
+                } else {
+                  detachListeners();
+                }
+              }).catch(function () {
+                // Keep htmlAudio primed for synchronous gesture play if needed
+              });
+            }
+          } catch (e) {}
+        }
+
+        function tryResumeAndStart() {
+          if (stopped || source) return;
+          if (ctx) {
+            if (ctx.state === 'suspended') {
+              try {
+                var rp = ctx.resume();
+                if (rp && typeof rp.then === 'function') {
+                  rp.then(function () {
+                    startWebAudioSync();
+                  }).catch(function () {});
+                }
+              } catch (e) {}
+            }
+            if (startWebAudioSync()) return;
+          }
+          if (htmlAudio && htmlAudio.paused) {
+            try {
+              var hp = htmlAudio.play();
+              if (hp && typeof hp.then === 'function') {
+                hp.then(function () {
+                  if (stopped || source) stopHtmlFallback();
+                  else detachListeners();
+                }).catch(function () {});
+              }
+            } catch (e) {}
+          } else if (!htmlAudio && (!ctx || ctx.state !== 'running')) {
+            tryHtmlAudioFallback();
+          }
+        }
+
+        var unlockEvents = [
+          'pointerdown',
+          'mousedown',
+          'touchstart',
+          'touchend',
+          'click',
+          'keydown',
+          'wheel'
+        ];
+
+        function onLifecycleCheck() {
+          if (!stopped && !source && document.visibilityState !== 'hidden') {
+            tryResumeAndStart();
+          }
+        }
+
+        function attachListeners() {
+          if (listenersAttached) return;
+          listenersAttached = true;
+          for (var k = 0; k < unlockEvents.length; k++) {
+            window.addEventListener(unlockEvents[k], tryResumeAndStart, {
+              capture: true,
+              passive: true
+            });
+          }
+          document.addEventListener('visibilitychange', onLifecycleCheck, true);
+          window.addEventListener('pageshow', onLifecycleCheck, true);
+          window.addEventListener('focus', onLifecycleCheck, true);
+        }
+
+        function detachListeners() {
+          if (!listenersAttached) return;
+          listenersAttached = false;
+          for (var k = 0; k < unlockEvents.length; k++) {
+            window.removeEventListener(unlockEvents[k], tryResumeAndStart, true);
+          }
+          document.removeEventListener('visibilitychange', onLifecycleCheck, true);
+          window.removeEventListener('pageshow', onLifecycleCheck, true);
+          window.removeEventListener('focus', onLifecycleCheck, true);
+        }
+
+        if (ctx) {
+          ctx.onstatechange = function () {
+            if (!stopped && ctx.state === 'running') {
+              startWebAudioSync();
+            }
+          };
+          var decodePromise = ctx.decodeAudioData(bytes.buffer.slice(0));
+          window.__ATELIER_LOADER_BUFFER__ = decodePromise;
+          decodePromise
+            .then(function (buf) {
+              decodedBuf = buf;
+              if (!startWebAudioSync()) {
+                tryResumeAndStart();
+              }
+            })
+            .catch(function () {
+              tryHtmlAudioFallback();
+            });
+        }
+
+        attachListeners();
+        tryResumeAndStart();
+
+        window.__ATELIER_LOADER_AUDIO__ = {
+          isStopped: function () {
+            return stopped;
+          },
+          stop: function () {
+            if (stopped) return;
+            stopped = true;
+            detachListeners();
+            if (ctx) ctx.onstatechange = null;
+            if (htmlAudio) {
+              var fadeAudio = htmlAudio;
+              var fadeUrl = blobUrl;
+              htmlAudio = null;
+              blobUrl = null;
+              var steps = 7;
+              var step = 0;
+              var iv = window.setInterval(function () {
+                step++;
+                try {
+                  fadeAudio.volume = Math.max(0, 1 - step / steps);
+                } catch (e) {}
+                if (step >= steps) {
+                  window.clearInterval(iv);
+                  try {
+                    fadeAudio.pause();
+                    fadeAudio.removeAttribute('src');
+                    fadeAudio.load();
+                  } catch (e) {}
+                  if (fadeUrl) {
+                    try {
+                      URL.revokeObjectURL(fadeUrl);
+                    } catch (e) {}
+                  }
+                }
+              }, 20);
+            } else {
+              stopHtmlFallback();
+            }
+            try {
+              if (source && gainNode && ctx) {
+                var now = ctx.currentTime;
+                gainNode.gain.cancelScheduledValues(now);
+                gainNode.gain.setValueAtTime(Math.max(0.001, gainNode.gain.value), now);
+                gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+                var srcToStop = source;
+                window.setTimeout(function () {
+                  try {
+                    srcToStop.stop();
+                    srcToStop.disconnect();
+                  } catch (e) {}
+                }, 160);
+              } else if (source) {
+                source.stop();
+                source.disconnect();
+              }
+            } catch (e) {}
+            source = null;
+            gainNode = null;
+          }
+        };
+      })();
+    </script>
+
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

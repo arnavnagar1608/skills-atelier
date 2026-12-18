@@ -41,7 +41,7 @@ if (!fs.existsSync(reelsDir)) {
 }
 
 const manifest = fs.existsSync(manifestPath)
-  ? JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
+  ? JSON.parse(fs.readFileSync(manifestPath, 'utf8').replace(/^\uFEFF/, ''))
   : {};
 
 const mp4Files = fs
@@ -83,7 +83,7 @@ for (const fileName of mp4Files) {
         '-c:a',
         'aac',
         '-b:a',
-        '96k',
+        '64k',
         tmpPath,
       ],
       { stdio: 'inherit' }

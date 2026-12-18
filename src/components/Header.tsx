@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { siteConfig } from '../config/site.config';
 import { socialLinks } from '../config/socials.config';
 import { useAuth } from '../context/AuthContext';
+import { smoothScrollToElement } from '../utils/smoothScroll';
 import { SvgSlot } from './SvgSlot';
 
 export function Header() {
@@ -12,6 +13,18 @@ export function Header() {
   const headerSocials = socialLinks.filter((s) => s.showInHeader);
   const { user, loading: authLoading, openAuthModal, signOut } = useAuth();
   const userLabel = user?.displayName?.split(' ')[0] || user?.email || 'Account';
+
+  function handleNavClick(event: React.MouseEvent<HTMLAnchorElement>, to: string) {
+    setMenuOpen(false);
+    const hashIndex = to.indexOf('#');
+    if (hashIndex !== -1 && location.pathname === '/') {
+      const targetId = to.slice(hashIndex + 1);
+      if (smoothScrollToElement(targetId)) {
+        event.preventDefault();
+        window.history.replaceState(null, '', `/#${targetId}`);
+      }
+    }
+  }
 
   useEffect(() => {
     setMenuOpen(false);
@@ -59,7 +72,11 @@ export function Header() {
           <ul className="desktop-nav__list">
             {siteConfig.nav.map((item) => (
               <li key={item.to}>
-                <Link to={item.to} className="desktop-nav__link">
+                <Link
+                  to={item.to}
+                  className="desktop-nav__link"
+                  onClick={(e) => handleNavClick(e, item.to)}
+                >
                   {item.label}
                 </Link>
               </li>
@@ -163,7 +180,7 @@ export function Header() {
                     to={item.to}
                     className="mobile-drawer__link"
                     tabIndex={menuOpen ? undefined : -1}
-                    onClick={() => setMenuOpen(false)}
+                    onClick={(e) => handleNavClick(e, item.to)}
                   >
                     {item.label}
                   </Link>
