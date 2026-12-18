@@ -51,6 +51,21 @@ function getAudioContext(): AudioContext | null {
   return sharedAudioCtx;
 }
 
+function primeAudioContext(ctx: AudioContext): void {
+  try {
+    if (ctx.state === 'suspended') {
+      void ctx.resume().catch(() => undefined);
+    }
+    const silent = ctx.createBuffer(1, 1, 22050);
+    const src = ctx.createBufferSource();
+    src.buffer = silent;
+    src.connect(ctx.destination);
+    src.start(0);
+  } catch {
+    // Ignore hardware prime errors
+  }
+}
+
 function getTargetSampleRate(): number {
   if (typeof window !== 'undefined' && window.__ATELIER_AUDIO_CTX__) {
     return window.__ATELIER_AUDIO_CTX__.sampleRate;
@@ -311,47 +326,50 @@ function canPlayOpusWebm(): boolean {
   }
 }
 
+function fetchAndDecodeAudio(ctx: AudioContext, url: string): Promise<AudioBuffer> {
+  return fetch(url)
+    .then((res) => {
+      if (!res.ok) throw new Error(`Failed to load ${url}`);
+      return res.arrayBuffer();
+    })
+    .then((arr) => ctx.decodeAudioData(arr));
+}
+
 function getLoaderBubblesBuffer(ctx: AudioContext): Promise<AudioBuffer> {
   if (resolvedLoaderBubblesBuffer) {
     return Promise.resolve(resolvedLoaderBubblesBuffer);
   }
   if (!cachedLoaderBubblesPromise) {
-    if (typeof window !== 'undefined' && window.__ATELIER_LOADER_BUFFER__) {
-      cachedLoaderBubblesPromise = window.__ATELIER_LOADER_BUFFER__.then((buf) => {
-        resolvedLoaderBubblesBuffer = buf;
-        return buf;
-      });
-    } else if (typeof window !== 'undefined' && window.__ATELIER_LOADER_BYTES__) {
-      const copy = window.__ATELIER_LOADER_BYTES__.buffer.slice(0) as ArrayBuffer;
-      cachedLoaderBubblesPromise = ctx.decodeAudioData(copy).then((buf) => {
-        resolvedLoaderBubblesBuffer = buf;
-        return buf;
-      });
-    } else {
+    const loadWithMp3Fallback = () => {
       const preferredUrl = canPlayOpusWebm()
         ? '/audio/loader-bubbles.webm'
         : '/audio/loader-bubbles.mp3';
-      cachedLoaderBubblesPromise = fetch(preferredUrl)
-        .then((res) => {
-          if (!res.ok && preferredUrl.endsWith('.webm')) {
-            return fetch('/audio/loader-bubbles.mp3');
-          }
-          return res;
-        })
-        .then((res) => {
-          if (!res.ok) throw new Error('Failed to load loader-bubbles audio');
-          return res.arrayBuffer();
-        })
-        .then((arr) => ctx.decodeAudioData(arr))
-        .then((buf) => {
-          resolvedLoaderBubblesBuffer = buf;
-          return buf;
-        })
-        .catch((err) => {
-          cachedLoaderBubblesPromise = null;
-          throw err;
-        });
+      return fetchAndDecodeAudio(ctx, preferredUrl).catch(() =>
+        preferredUrl.endsWith('.mp3')
+          ? Promise.reject(new Error('Failed to decode loader-bubbles.mp3'))
+          : fetchAndDecodeAudio(ctx, '/audio/loader-bubbles.mp3')
+      );
+    };
+
+    let sourcePromise: Promise<AudioBuffer>;
+    if (typeof window !== 'undefined' && window.__ATELIER_LOADER_BUFFER__) {
+      sourcePromise = window.__ATELIER_LOADER_BUFFER__.catch(() => loadWithMp3Fallback());
+    } else if (typeof window !== 'undefined' && window.__ATELIER_LOADER_BYTES__) {
+      const copy = window.__ATELIER_LOADER_BYTES__.buffer.slice(0) as ArrayBuffer;
+      sourcePromise = ctx.decodeAudioData(copy).catch(() => loadWithMp3Fallback());
+    } else {
+      sourcePromise = loadWithMp3Fallback();
     }
+
+    cachedLoaderBubblesPromise = sourcePromise
+      .then((buf) => {
+        resolvedLoaderBubblesBuffer = buf;
+        return buf;
+      })
+      .catch((err) => {
+        cachedLoaderBubblesPromise = null;
+        throw err;
+      });
   }
   return cachedLoaderBubblesPromise;
 }
@@ -415,10 +433,11 @@ export function startLoaderStalkSound(): LoaderAudioHandle {
   const tryResumeAndPlay = () => {
     if (stopped || source || !ctx) return;
     if (ctx.state === 'suspended') {
+      primeAudioContext(ctx);
       void ctx
         .resume()
         .then(() => {
-          if (resolvedLoaderBubblesBuffer) {
+          if (!stopped && !source && resolvedLoaderBubblesBuffer) {
             startWithDecodedBuffer(resolvedLoaderBubblesBuffer);
           }
         })
@@ -431,8 +450,10 @@ export function startLoaderStalkSound(): LoaderAudioHandle {
 
   const unlockEvents = [
     'pointerdown',
+    'pointerup',
     'mousedown',
     'touchstart',
+    'touchmove',
     'touchend',
     'click',
     'keydown',
@@ -809,7 +830,7 @@ function getTickertapeBuffer(rate = getTargetSampleRate()): Promise<AudioBuffer>
   return cachedTickertapeBufferPromise;
 }
 
-const TICKERTAPE_PEAK_GAIN = 0.55;
+const TICKERTAPE_PEAK_GAIN = 0.24;
 
 export interface ScrollSoundHandle {
   updateProgress: (progress: number) => void;
@@ -928,10 +949,13 @@ export function unlockAudio(): void {
     const ctx = getAudioContext();
     if (!ctx) return;
     if (ctx.state === 'suspended') {
-      void ctx.resume().catch(() => undefined);
+      primeAudioContext(ctx);
     }
     if (!resolvedDewBuffer) {
       void getDewBuffer(ctx.sampleRate).catch(() => undefined);
+    }
+    if (!resolvedTickertapeBuffer) {
+      void getTickertapeBuffer(ctx.sampleRate).catch(() => undefined);
     }
   } catch {
     // Ignore audio initialization failures
@@ -1056,13 +1080,17 @@ export function installButtonClickSound(): () => void {
   }
 
   document.addEventListener('pointerdown', onGestureStart, { capture: true, passive: true });
+  document.addEventListener('pointerup', onGestureStart, { capture: true, passive: true });
   document.addEventListener('touchstart', onGestureStart, { capture: true, passive: true });
+  document.addEventListener('touchend', onGestureStart, { capture: true, passive: true });
   document.addEventListener('keydown', onGestureStart, { capture: true, passive: true });
   document.addEventListener('click', onDocumentClick, { capture: true });
 
   return () => {
     document.removeEventListener('pointerdown', onGestureStart, { capture: true });
+    document.removeEventListener('pointerup', onGestureStart, { capture: true });
     document.removeEventListener('touchstart', onGestureStart, { capture: true });
+    document.removeEventListener('touchend', onGestureStart, { capture: true });
     document.removeEventListener('keydown', onGestureStart, { capture: true });
     document.removeEventListener('click', onDocumentClick, { capture: true });
   };
@@ -1097,7 +1125,7 @@ export function installUserScrollSound(): () => void {
 
     const delta = Math.abs(window.scrollY - lastScrollY);
     lastScrollY = window.scrollY;
-    if (delta < 1) return;
+    if (delta < 4) return;
 
     if (!activeHandle) {
       activeHandle = startTickertapeScrollSound();
@@ -1113,12 +1141,24 @@ export function installUserScrollSound(): () => void {
         activeHandle = null;
       }
       idleTimer = undefined;
-    }, 140);
+    }, 45);
   }
 
+  function onMobileGestureUnlock() {
+    unlockAudio();
+  }
+
+  window.addEventListener('touchstart', onMobileGestureUnlock, { passive: true });
+  window.addEventListener('touchmove', onMobileGestureUnlock, { passive: true });
+  window.addEventListener('touchend', onMobileGestureUnlock, { passive: true });
+  window.addEventListener('wheel', onMobileGestureUnlock, { passive: true });
   window.addEventListener('scroll', onUserScroll, { passive: true });
 
   return () => {
+    window.removeEventListener('touchstart', onMobileGestureUnlock);
+    window.removeEventListener('touchmove', onMobileGestureUnlock);
+    window.removeEventListener('touchend', onMobileGestureUnlock);
+    window.removeEventListener('wheel', onMobileGestureUnlock);
     window.removeEventListener('scroll', onUserScroll);
     if (idleTimer !== undefined) {
       window.clearTimeout(idleTimer);

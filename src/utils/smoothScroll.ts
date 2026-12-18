@@ -46,8 +46,7 @@ export function smoothScrollToElement(targetId: string, extraOffset = 14): boole
   const duration = Math.min(620, Math.max(320, Math.abs(distance) * 0.35));
   const startTime = performance.now();
   setProgrammaticScrollActive(true);
-  const scrollSound = startTickertapeScrollSound();
-  activeScrollSound = scrollSound;
+  let scrollSound: ScrollSoundHandle | null = null;
 
   const easeInOutCubic = (t: number) =>
     t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -57,16 +56,23 @@ export function smoothScrollToElement(targetId: string, extraOffset = 14): boole
     const progress = Math.min(1, elapsed / duration);
     const eased = easeInOutCubic(progress);
     window.scrollTo(0, startY + distance * eased);
-    scrollSound.updateProgress(progress);
+
+    if (!scrollSound && elapsed > 0) {
+      scrollSound = startTickertapeScrollSound();
+      activeScrollSound = scrollSound;
+    }
+    scrollSound?.updateProgress(progress);
 
     if (progress < 1) {
       activeScrollAnimation = requestAnimationFrame(step);
     } else {
       activeScrollAnimation = null;
       setProgrammaticScrollActive(false);
-      scrollSound.stop();
-      if (activeScrollSound === scrollSound) {
-        activeScrollSound = null;
+      if (scrollSound) {
+        scrollSound.stop();
+        if (activeScrollSound === scrollSound) {
+          activeScrollSound = null;
+        }
       }
     }
   }
