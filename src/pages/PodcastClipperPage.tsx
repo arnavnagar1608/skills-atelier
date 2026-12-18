@@ -93,9 +93,22 @@ export function PodcastClipperPage() {
   const [activeSection, setActiveSection] = useState<string>(TOC_ITEMS[0].id);
   const [downloadNoticeVisible, setDownloadNoticeVisible] = useState(false);
   const [descExpanded, setDescExpanded] = useState(false);
+  const [isCompactViewport, setIsCompactViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 760px)').matches : false
+  );
   const videoRef = useRef<HTMLVideoElement>(null);
   const isContentReady = useSiteReady();
   const { requireAuth } = useAuth();
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 760px)');
+    const onChange = (e: MediaQueryListEvent) => {
+      setIsCompactViewport(e.matches);
+    };
+    setIsCompactViewport(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -236,22 +249,27 @@ export function PodcastClipperPage() {
                 <p className="body-text pc-hero-desc">
                   Turn long podcasts, interviews and talking-head videos (YouTube URLs or local
                   MP4s) into vertical 9:16 Shorts, Reels and TikToks.
-                  {descExpanded ? (
+                  {!isCompactViewport || descExpanded ? (
                     <>
                       {' '}
                       It downloads and transcribes the video, picks the best moments, and reframes
                       each clip to follow the speakers: full-frame for one speaker, 50/50
                       split-screen for two. It adds hook question cards, styled captions and
                       thumbnails. Agent mode needs no API keys. A standalone script handles local
-                      files offline.{' '}
-                      <button
-                        type="button"
-                        className="pc-desc-more-btn"
-                        aria-expanded={descExpanded}
-                        onClick={() => setDescExpanded(false)}
-                      >
-                        Show less
-                      </button>
+                      files offline.
+                      {isCompactViewport && (
+                        <>
+                          {' '}
+                          <button
+                            type="button"
+                            className="pc-desc-more-btn"
+                            aria-expanded={descExpanded}
+                            onClick={() => setDescExpanded(false)}
+                          >
+                            Show less
+                          </button>
+                        </>
+                      )}
                     </>
                   ) : (
                     <>

@@ -4686,12 +4686,12 @@ html.is-site-loading body {
 }
 
 .pc-phone-frame {
-  width: clamp(190px, 19vw, 236px);
+  width: clamp(136px, 13.2vw, 180px);
   aspect-ratio: 540 / 1118;
   border-radius: 15% / 7.2%;
   overflow: hidden;
   background: #0a0a0a;
-  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.13);
 }
 
 .pc-phone-video {
@@ -4713,6 +4713,6 @@ html.is-site-loading body {
   }
 
   .pc-phone-frame {
-    width: min(215px, 58vw);
+    width: clamp(118px, 34vw, 168px);
   }
 }
