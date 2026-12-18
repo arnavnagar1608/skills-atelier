@@ -8,6 +8,7 @@ import { SiteReadyProvider } from './components/SiteReadyContext';
 import { VisitingCardFooter } from './components/VisitingCardFooter';
 import { siteConfig } from './config/site.config';
 import { themeConfig } from './config/theme.config';
+import { installButtonClickSound, installUserScrollSound } from './utils/sound';
 import { AuthProvider } from './context/AuthContext';
 import { CheckoutSuccessPage } from './pages/CheckoutSuccessPage';
 import { HomePage } from './pages/HomePage';
@@ -88,6 +89,15 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.dataset.palette = themeConfig.activePalette;
+  }, []);
+
+  useEffect(() => {
+    const cleanupClicks = installButtonClickSound();
+    const cleanupScroll = installUserScrollSound();
+    return () => {
+      cleanupClicks();
+      cleanupScroll();
+    };
   }, []);
 
   return (

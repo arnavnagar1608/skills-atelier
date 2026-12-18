@@ -1,4 +1,8 @@
-import { startTickertapeScrollSound, type ScrollSoundHandle } from './sound';
+import {
+  setProgrammaticScrollActive,
+  startTickertapeScrollSound,
+  type ScrollSoundHandle,
+} from './sound';
 
 let activeScrollAnimation: number | null = null;
 let activeScrollSound: ScrollSoundHandle | null = null;
@@ -14,6 +18,7 @@ export function smoothScrollToElement(targetId: string, extraOffset = 14): boole
   if (activeScrollAnimation !== null) {
     cancelAnimationFrame(activeScrollAnimation);
     activeScrollAnimation = null;
+    setProgrammaticScrollActive(false);
   }
   if (activeScrollSound) {
     activeScrollSound.stop();
@@ -40,6 +45,7 @@ export function smoothScrollToElement(targetId: string, extraOffset = 14): boole
 
   const duration = Math.min(620, Math.max(320, Math.abs(distance) * 0.35));
   const startTime = performance.now();
+  setProgrammaticScrollActive(true);
   const scrollSound = startTickertapeScrollSound();
   activeScrollSound = scrollSound;
 
@@ -57,6 +63,7 @@ export function smoothScrollToElement(targetId: string, extraOffset = 14): boole
       activeScrollAnimation = requestAnimationFrame(step);
     } else {
       activeScrollAnimation = null;
+      setProgrammaticScrollActive(false);
       scrollSound.stop();
       if (activeScrollSound === scrollSound) {
         activeScrollSound = null;

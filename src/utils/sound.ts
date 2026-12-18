@@ -4,7 +4,7 @@ const db = (value: number) => Math.pow(10, value / 20);
 
 let sharedAudioCtx: AudioContext | null = null;
 let cachedDewBufferPromise: Promise<AudioBuffer> | null = null;
-let cachedStalkBufferPromise: Promise<AudioBuffer> | null = null;
+let cachedScrollBufferPromise: Promise<AudioBuffer> | null = null;
 let cachedTickertapeBufferPromise: Promise<AudioBuffer> | null = null;
 
 function getAudioContext(): AudioContext | null {
@@ -186,197 +186,34 @@ function finalizeBuffer(buffer: AudioBuffer, targetLoudnessDb: number): AudioBuf
 
 const midiToHz = (midi: number) => Number((440 * Math.pow(2, (midi - 69) / 12)).toFixed(2));
 
-/**
- * Renders the React Bits Sound Lab "Stalk" preset ("A pulsing low bass for suspense")
- * and trims trailing dead silence (-45 dB floor) so looping replays immediately without a silent gap.
- * - duration: 4s, seed: 364, loudness: -15.5 dB, highpass: 25 Hz, lowpass: 600 Hz
- * - reverb: mix 0.15, decay 1s, predelay 0.01s, damp 1500 Hz
- * - layer 1: triangle MIDI 38, tremolo 2 Hz depth 0.9, lowpass 300 Hz Q 0.7, env attack 0.3s / hold 3.2s / decay 0.5s / curve 3
- * - layer 2: sine MIDI 26, tremolo 2 Hz depth 0.9, gain -4 dB, env attack 0.3s / hold 3.2s / decay 0.5s / curve 3
- */
-async function renderStalkBuffer(rate: number): Promise<AudioBuffer> {
-  const duration = 4;
-  const attack = 0.3;
-  const hold = 3.2;
-  const decay = 0.5;
-  const curve = 3;
-  const reverbMix = 0.15;
-  const reverbDecay = 1;
-  const reverbPredelay = 0.01;
-  const reverbDamp = 1500;
-  const end = duration + reverbDecay * 1.15 + reverbPredelay + 0.05;
-
-  const offline = new OfflineAudioContext(2, Math.ceil(end * rate), rate);
-  const bus = offline.createGain();
-  const nyquist = rate / 2 - 100;
-  const fall = (y: number) => (Math.exp(-curve * y) - Math.exp(-curve)) / (1 - Math.exp(-curve));
-
-  const layers: Array<{
-    wave: OscillatorType;
-    freq: number;
-    gainDb: number;
-    lowpassFreq?: number;
-    lowpassQ?: number;
-  }> = [
-    {
-      wave: 'triangle',
-      freq: midiToHz(38),
-      gainDb: 0,
-      lowpassFreq: 300,
-      lowpassQ: 0.7,
-    },
-    {
-      wave: 'sine',
-      freq: midiToHz(26),
-      gainDb: -4,
-    },
-  ];
-
-  for (const layer of layers) {
-    const out = offline.createGain();
-    out.gain.value = db(layer.gainDb);
-
-    // Tremolo (rate: 2 Hz, depth: 0.9)
-    const depth = clamp(0.9, 0, 1);
-    const tremGain = offline.createGain();
-    tremGain.gain.value = 1 - depth / 2;
-    const lfo = offline.createOscillator();
-    lfo.frequency.value = 2;
-    const lfoGain = offline.createGain();
-    lfoGain.gain.value = depth / 2;
-    lfo.connect(lfoGain);
-    lfoGain.connect(tremGain.gain);
-    lfo.start(0);
-    lfo.stop(duration);
-
-    let chain: AudioNode = out;
-    out.connect(tremGain);
-    chain = tremGain;
-
-    if (layer.lowpassFreq !== undefined) {
-      const lp = offline.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = clamp(layer.lowpassFreq, 10, nyquist);
-      lp.Q.value = layer.lowpassQ ?? 0.7;
-      chain.connect(lp);
-      chain = lp;
-    }
-
-    chain.connect(bus);
-
-    const amp = offline.createGain();
-    applyCurve(
-      amp.gain,
-      (t) => {
-        if (t <= 0) return 0;
-        if (t < attack) return Math.sin(((t / attack) * Math.PI) / 2);
-        const afterAttack = t - attack;
-        if (afterAttack < hold) return 1;
-        const afterHold = afterAttack - hold;
-        if (afterHold < decay) return fall(afterHold / decay);
-        return 0;
-      },
-      0,
-      duration,
-      600
-    );
-    amp.connect(out);
-
-    const osc = offline.createOscillator();
-    osc.type = layer.wave;
-    osc.frequency.value = clamp(layer.freq, 1, nyquist);
-    osc.connect(amp);
-    osc.start(0);
-    osc.stop(duration);
-  }
-
-  const highpass = offline.createBiquadFilter();
-  highpass.type = 'highpass';
-  highpass.frequency.value = 25;
-  highpass.Q.value = 0.6;
-
-  const lowpass = offline.createBiquadFilter();
-  lowpass.type = 'lowpass';
-  lowpass.frequency.value = clamp(600, 20, rate / 2 - 200);
-  lowpass.Q.value = 0.5;
-
-  bus.connect(highpass);
-  highpass.connect(lowpass);
-
-  const mix = offline.createGain();
-  lowpass.connect(mix);
-
-  const convolver = offline.createConvolver();
-  convolver.normalize = false;
-  convolver.buffer = createRoomImpulse(offline, reverbDecay, reverbPredelay, reverbDamp, 364);
-
-  const wet = offline.createGain();
-  wet.gain.value = reverbMix * 2.2;
-  lowpass.connect(convolver);
-  convolver.connect(wet);
-  wet.connect(mix);
-
-  mix.connect(offline.destination);
-
-  const rendered = await offline.startRendering();
-  const finalized = finalizeBuffer(rendered, -7.5);
-
-  // Aggressively cut trailing dead/quiet tail (-45 dB below peak) so looping restarts cleanly
-  const channels = Array.from({ length: finalized.numberOfChannels }, (_, i) =>
-    finalized.getChannelData(i)
-  );
-  const loopFloor = db(-45);
-  let lastAudible = 0;
-  for (const data of channels) {
-    for (let i = data.length - 1; i > lastAudible; i -= 1) {
-      if (Math.abs(data[i]) > loopFloor) {
-        lastAudible = i;
-        break;
-      }
-    }
-  }
-  const trimmedLen = Math.max(Math.round(rate * 0.5), Math.min(finalized.length, lastAudible + Math.round(rate * 0.015)));
-  const fadeSamples = Math.min(Math.round(rate * 0.015), trimmedLen);
-  const loopReady = new AudioBuffer({
-    length: trimmedLen,
-    numberOfChannels: finalized.numberOfChannels,
-    sampleRate: rate,
-  });
-  channels.forEach((src, ch) => {
-    const dst = loopReady.getChannelData(ch);
-    for (let i = 0; i < trimmedLen; i += 1) {
-      let s = src[i];
-      const rem = trimmedLen - i;
-      if (rem < fadeSamples) {
-        s *= 0.5 - 0.5 * Math.cos((rem / fadeSamples) * Math.PI);
-      }
-      dst[i] = s;
-    }
-  });
-
-  return loopReady;
-}
-
-function getStalkBuffer(rate = 48000): Promise<AudioBuffer> {
-  if (!cachedStalkBufferPromise) {
-    cachedStalkBufferPromise = renderStalkBuffer(rate).catch((err) => {
-      cachedStalkBufferPromise = null;
-      throw err;
-    });
-  }
-  return cachedStalkBufferPromise;
-}
-
 export interface LoaderAudioHandle {
   stop: () => void;
 }
 
+let cachedLoaderBubblesPromise: Promise<AudioBuffer> | null = null;
+
+async function getLoaderBubblesBuffer(ctx: AudioContext): Promise<AudioBuffer> {
+  if (!cachedLoaderBubblesPromise) {
+    cachedLoaderBubblesPromise = fetch('/audio/loader-bubbles.mp3')
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to load loader-bubbles.mp3');
+        return res.arrayBuffer();
+      })
+      .then((arr) => ctx.decodeAudioData(arr));
+  }
+  return cachedLoaderBubblesPromise;
+}
+
 /**
- * Starts the looping "Stalk" loader sound for as long as the loading screen is active.
- * Automatically replays/loops if loading takes longer than one cycle, and stops cleanly
- * as soon as loading completes. If browser autoplay policy blocks initial audio, it resumes
- * on first pointer/key interaction only while the loader is still active.
+ * Starts the looping "Scroll Digital Bubbles" loader sound for as long as the loading screen is active.
+ * Automatically loops while loading is active, and stops cleanly as soon as loading completes.
+ * If browser autoplay policy blocks initial audio, it resumes on first pointer/key interaction
+ * only while the loader is still active.
  */
+export interface LoaderAudioHandle {
+  stop: () => void;
+}
+
 export function startLoaderStalkSound(): LoaderAudioHandle {
   let stopped = false;
   let source: AudioBufferSourceNode | null = null;
@@ -398,7 +235,7 @@ export function startLoaderStalkSound(): LoaderAudioHandle {
       }
       if (ctx.state !== 'running' || stopped) return;
 
-      const buffer = await getStalkBuffer(ctx.sampleRate);
+      const buffer = await getLoaderBubblesBuffer(ctx);
       if (stopped || source) return;
 
       const node = ctx.createBufferSource();
@@ -596,6 +433,74 @@ function getDewBuffer(rate = 48000): Promise<AudioBuffer> {
 }
 
 /**
+ * Renders a soft, subtle liquid tick for user scrolling (~45ms, -28 dB).
+ */
+async function renderScrollTickBuffer(rate: number): Promise<AudioBuffer> {
+  const span = 0.055;
+  const offline = new OfflineAudioContext(2, Math.ceil((span + 0.04) * rate), rate);
+  const nyquist = rate / 2 - 100;
+
+  const amp = offline.createGain();
+  const attack = 0.002;
+  const decay = 0.038;
+  const k = 6;
+  const fall = (y: number) => (Math.exp(-k * y) - Math.exp(-k)) / (1 - Math.exp(-k));
+
+  applyCurve(
+    amp.gain,
+    (t) => {
+      if (t <= 0) return 0;
+      if (t < attack) return Math.sin(((t / attack) * Math.PI) / 2);
+      const dt = t - attack;
+      if (dt < decay) return fall(dt / decay);
+      return 0;
+    },
+    0,
+    span,
+    600
+  );
+
+  const osc = offline.createOscillator();
+  osc.type = 'sine';
+  applyCurve(
+    osc.frequency,
+    (t) => {
+      const y = clamp(t / 0.025, 0, 1);
+      const e = 1 - Math.pow(1 - y, 2);
+      return 520 * Math.pow(760 / 520, e);
+    },
+    0,
+    span,
+    400,
+    (v) => clamp(v, 1, nyquist)
+  );
+
+  const lowpass = offline.createBiquadFilter();
+  lowpass.type = 'lowpass';
+  lowpass.frequency.value = clamp(3600, 400, rate / 2 - 200);
+  lowpass.Q.value = 0.5;
+
+  osc.connect(amp);
+  amp.connect(lowpass);
+  lowpass.connect(offline.destination);
+  osc.start(0);
+  osc.stop(span);
+
+  const rendered = await offline.startRendering();
+  return finalizeBuffer(rendered, -28);
+}
+
+function getScrollTickBuffer(rate = 48000): Promise<AudioBuffer> {
+  if (!cachedScrollBufferPromise) {
+    cachedScrollBufferPromise = renderScrollTickBuffer(rate).catch((err) => {
+      cachedScrollBufferPromise = null;
+      throw err;
+    });
+  }
+  return cachedScrollBufferPromise;
+}
+
+/**
  * Renders React Bits Sound Lab "Tickertape" preset with tuned params:
  * #sound=tickertape&pitch=2&tone=0.04&length=0.79&space=-0.66&punch=0.15&variation=0.1
  */
@@ -698,6 +603,8 @@ function getTickertapeBuffer(rate = 48000): Promise<AudioBuffer> {
   return cachedTickertapeBufferPromise;
 }
 
+const TICKERTAPE_PEAK_GAIN = 0.55;
+
 export interface ScrollSoundHandle {
   updateProgress: (progress: number) => void;
   stop: () => void;
@@ -730,7 +637,7 @@ export function startTickertapeScrollSound(): ScrollSoundHandle {
 
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.001, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.95, ctx.currentTime + 0.03);
+      gain.gain.exponentialRampToValueAtTime(TICKERTAPE_PEAK_GAIN, ctx.currentTime + 0.03);
 
       node.connect(gain);
       gain.connect(ctx.destination);
@@ -752,7 +659,7 @@ export function startTickertapeScrollSound(): ScrollSoundHandle {
       // Keep full volume for first 55% of scroll, then smoothly taper down to near-zero at destination
       if (p > 0.55) {
         const fade = Math.max(0.02, 1 - (p - 0.55) / 0.45);
-        gainNode.gain.setTargetAtTime(0.95 * fade, sharedAudioCtx.currentTime, 0.035);
+        gainNode.gain.setTargetAtTime(TICKERTAPE_PEAK_GAIN * fade, sharedAudioCtx.currentTime, 0.035);
       }
     },
     stop: () => {
@@ -824,6 +731,30 @@ export async function playDewSound(): Promise<void> {
   }
 }
 
+export async function playScrollTickSound(): Promise<void> {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    if (ctx.state !== 'running') {
+      await ctx.resume();
+    }
+
+    const buffer = await getScrollTickBuffer(ctx.sampleRate);
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+
+    const gain = ctx.createGain();
+    gain.gain.value = 1;
+
+    source.connect(gain);
+    gain.connect(ctx.destination);
+    source.start();
+  } catch {
+    // Ignore audio errors if blocked by browser policy or unsupported environment
+  }
+}
+
 const CLICKABLE_SELECTOR = [
   'button:not(:disabled)',
   '[role="button"]:not([aria-disabled="true"])',
@@ -866,5 +797,116 @@ export function installButtonClickSound(): () => void {
     document.removeEventListener('pointerdown', onGestureStart, { capture: true });
     document.removeEventListener('keydown', onGestureStart, { capture: true });
     document.removeEventListener('click', onDocumentClick, { capture: true });
+  };
+}
+
+let programmaticScrollDepth = 0;
+
+export function setProgrammaticScrollActive(active: boolean): void {
+  programmaticScrollDepth = Math.max(0, programmaticScrollDepth + (active ? 1 : -1));
+}
+
+/**
+ * Plays the tuned Tickertape sound during normal user scrolling (wheel, touch, scrollbar, keyboard),
+ * fading out smoothly ~140ms after the user stops scrolling.
+ */
+export function installUserScrollSound(): () => void {
+  if (typeof OfflineAudioContext !== 'undefined') {
+    void getTickertapeBuffer(48000).catch(() => undefined);
+  }
+
+  let activeHandle: ScrollSoundHandle | null = null;
+  let idleTimer: number | undefined;
+  let lastScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
+
+  function onUserScroll() {
+    if (programmaticScrollDepth > 0) {
+      lastScrollY = window.scrollY;
+      return;
+    }
+
+    const delta = Math.abs(window.scrollY - lastScrollY);
+    lastScrollY = window.scrollY;
+    if (delta < 1) return;
+
+    if (!activeHandle) {
+      activeHandle = startTickertapeScrollSound();
+    }
+
+    if (idleTimer !== undefined) {
+      window.clearTimeout(idleTimer);
+    }
+
+    idleTimer = window.setTimeout(() => {
+      if (activeHandle) {
+        activeHandle.stop();
+        activeHandle = null;
+      }
+      idleTimer = undefined;
+    }, 140);
+  }
+
+  window.addEventListener('scroll', onUserScroll, { passive: true });
+
+  return () => {
+    window.removeEventListener('scroll', onUserScroll);
+    if (idleTimer !== undefined) {
+      window.clearTimeout(idleTimer);
+    }
+    if (activeHandle) {
+      activeHandle.stop();
+      activeHandle = null;
+    }
+  };
+}
+
+export function installScrollSound(): () => void {
+  if (typeof OfflineAudioContext !== 'undefined') {
+    void getScrollTickBuffer(48000).catch(() => undefined);
+  }
+
+  let lastScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
+  let accumulatedDelta = 0;
+  let lastTickTime = 0;
+  let lastUserScrollInput = 0;
+
+  const STEP_PX = 140;
+  const MIN_INTERVAL_MS = 90;
+  const USER_INPUT_WINDOW_MS = 1200;
+
+  function onUserScrollGesture() {
+    lastUserScrollInput = performance.now();
+    unlockAudio();
+  }
+
+  function onScroll() {
+    const currentY = window.scrollY;
+    const delta = Math.abs(currentY - lastScrollY);
+    lastScrollY = currentY;
+
+    const now = performance.now();
+    if (now - lastUserScrollInput > USER_INPUT_WINDOW_MS) {
+      accumulatedDelta = 0;
+      return;
+    }
+
+    accumulatedDelta += delta;
+    if (accumulatedDelta >= STEP_PX && now - lastTickTime >= MIN_INTERVAL_MS) {
+      accumulatedDelta = 0;
+      lastTickTime = now;
+      void playScrollTickSound();
+    }
+  }
+
+  window.addEventListener('wheel', onUserScrollGesture, { passive: true });
+  window.addEventListener('touchmove', onUserScrollGesture, { passive: true });
+  window.addEventListener('keydown', onUserScrollGesture, { passive: true });
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  return () => {
+    window.removeEventListener('wheel', onUserScrollGesture);
+    window.removeEventListener('touchmove', onUserScrollGesture);
+    window.removeEventListener('keydown', onUserScrollGesture);
+    window.removeEventListener('scroll', onScroll);
   };
 }
