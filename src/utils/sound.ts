@@ -5,6 +5,7 @@ const db = (value: number) => Math.pow(10, value / 20);
 let sharedAudioCtx: AudioContext | null = null;
 let cachedDewBufferPromise: Promise<AudioBuffer> | null = null;
 let cachedStalkBufferPromise: Promise<AudioBuffer> | null = null;
+let cachedTickertapeBufferPromise: Promise<AudioBuffer> | null = null;
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -592,6 +593,198 @@ function getDewBuffer(rate = 48000): Promise<AudioBuffer> {
     });
   }
   return cachedDewBufferPromise;
+}
+
+/**
+ * Renders React Bits Sound Lab "Tickertape" preset with tuned params:
+ * #sound=tickertape&pitch=2&tone=0.04&length=0.79&space=-0.66&punch=0.15&variation=0.1
+ */
+async function renderTickertapeBuffer(rate: number): Promise<AudioBuffer> {
+  const pitchMul = Math.pow(2, 2 / 12); // pitch = +2 semitones
+  const lengthScale = 0.79;
+  const punchGain = db(0.15 * 6);
+  const count = 14;
+  const gap = 0.045 * lengthScale;
+  const decay = 0.015 * lengthScale;
+  const baseFreq = midiToHz(86) * pitchMul;
+  const rand = seededRandom(333);
+
+  const reverbMix = Math.max(0, 0.06 * (1 - 0.66)); // space = -0.66
+  const reverbDecay = 0.2 * (1 - 0.66 * 0.5);
+  const totalDuration = count * gap + decay + reverbDecay + 0.08;
+
+  const offline = new OfflineAudioContext(2, Math.ceil(totalDuration * rate), rate);
+  const bus = offline.createGain();
+  const nyquist = rate / 2 - 100;
+
+  let at = 0;
+  for (let idx = 0; idx < count; idx += 1) {
+    const jitter = 1 + (rand() - 0.5) * 0.1; // variation = 0.1
+    const freq = clamp(baseFreq * jitter, 40, nyquist);
+    const gainDb = -rand() * 2;
+    const pan = clamp((rand() * 2 - 1) * 0.25, -1, 1);
+
+    const out = offline.createGain();
+    out.gain.value = db(gainDb) * punchGain;
+
+    const panner = offline.createStereoPanner();
+    panner.pan.value = pan;
+    out.connect(panner);
+    panner.connect(bus);
+
+    const amp = offline.createGain();
+    const attack = 0.0015;
+    const span = attack + decay + 0.008;
+    const k = 6;
+    const fall = (y: number) => (Math.exp(-k * y) - Math.exp(-k)) / (1 - Math.exp(-k));
+
+    applyCurve(
+      amp.gain,
+      (t) => {
+        if (t <= 0) return 0;
+        if (t < attack) return Math.sin(((t / attack) * Math.PI) / 2);
+        const dt = t - attack;
+        if (dt < decay) return fall(dt / decay);
+        return 0;
+      },
+      at,
+      span,
+      600
+    );
+    amp.connect(out);
+
+    const osc = offline.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    osc.connect(amp);
+    osc.start(at);
+    osc.stop(at + span);
+
+    at += gap;
+  }
+
+  const lowpass = offline.createBiquadFilter();
+  lowpass.type = 'lowpass';
+  lowpass.frequency.value = clamp(7000 * Math.pow(2, 0.04 * 1.5), 400, rate / 2 - 200); // tone = 0.04
+  lowpass.Q.value = 0.5;
+  bus.connect(lowpass);
+
+  const mix = offline.createGain();
+  lowpass.connect(mix);
+
+  if (reverbMix > 0.001) {
+    const convolver = offline.createConvolver();
+    convolver.normalize = false;
+    convolver.buffer = createRoomImpulse(offline, reverbDecay, 0.01, 5000, 333);
+    const wet = offline.createGain();
+    wet.gain.value = reverbMix * 2;
+    lowpass.connect(convolver);
+    convolver.connect(wet);
+    wet.connect(mix);
+  }
+
+  mix.connect(offline.destination);
+  const rendered = await offline.startRendering();
+  return finalizeBuffer(rendered, -12);
+}
+
+function getTickertapeBuffer(rate = 48000): Promise<AudioBuffer> {
+  if (!cachedTickertapeBufferPromise) {
+    cachedTickertapeBufferPromise = renderTickertapeBuffer(rate).catch((err) => {
+      cachedTickertapeBufferPromise = null;
+      throw err;
+    });
+  }
+  return cachedTickertapeBufferPromise;
+}
+
+export interface ScrollSoundHandle {
+  updateProgress: (progress: number) => void;
+  stop: () => void;
+}
+
+/**
+ * Plays the tuned Tickertape sound while a navbar smooth-scroll animation runs,
+ * gently fading out as the scroll approaches its destination.
+ */
+export function startTickertapeScrollSound(): ScrollSoundHandle {
+  let stopped = false;
+  let source: AudioBufferSourceNode | null = null;
+  let gainNode: GainNode | null = null;
+
+  const startAsync = async () => {
+    try {
+      const ctx = getAudioContext();
+      if (!ctx || stopped) return;
+      if (ctx.state === 'suspended') {
+        await ctx.resume();
+      }
+      if (ctx.state !== 'running' || stopped) return;
+
+      const buffer = await getTickertapeBuffer(ctx.sampleRate);
+      if (stopped || source) return;
+
+      const node = ctx.createBufferSource();
+      node.buffer = buffer;
+      node.loop = true;
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.95, ctx.currentTime + 0.03);
+
+      node.connect(gain);
+      gain.connect(ctx.destination);
+      node.start();
+
+      source = node;
+      gainNode = gain;
+    } catch {
+      // Ignore audio errors
+    }
+  };
+
+  void startAsync();
+
+  return {
+    updateProgress: (progress: number) => {
+      if (stopped || !gainNode || !sharedAudioCtx) return;
+      const p = clamp(progress, 0, 1);
+      // Keep full volume for first 55% of scroll, then smoothly taper down to near-zero at destination
+      if (p > 0.55) {
+        const fade = Math.max(0.02, 1 - (p - 0.55) / 0.45);
+        gainNode.gain.setTargetAtTime(0.95 * fade, sharedAudioCtx.currentTime, 0.035);
+      }
+    },
+    stop: () => {
+      if (stopped) return;
+      stopped = true;
+      try {
+        const ctx = sharedAudioCtx;
+        if (source && gainNode && ctx) {
+          const now = ctx.currentTime;
+          gainNode.gain.cancelScheduledValues(now);
+          gainNode.gain.setValueAtTime(Math.max(0.001, gainNode.gain.value), now);
+          gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+          const srcToStop = source;
+          window.setTimeout(() => {
+            try {
+              srcToStop.stop();
+              srcToStop.disconnect();
+            } catch {
+              // Already stopped
+            }
+          }, 160);
+        } else if (source) {
+          source.stop();
+          source.disconnect();
+        }
+      } catch {
+        // Ignore stop errors
+      }
+      source = null;
+      gainNode = null;
+    },
+  };
 }
 
 export function unlockAudio(): void {
