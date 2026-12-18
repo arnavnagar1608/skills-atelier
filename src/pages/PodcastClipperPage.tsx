@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { CodeBlock } from '../components/CodeBlock';
 import { CopyButton } from '../components/CopyButton';
 import { SvgSlot } from '../components/SvgSlot';
+import { useSiteReady } from '../components/SiteReadyContext';
 import { BlurFade } from '../components/ui/blur-fade';
 import { siteConfig } from '../config/site.config';
 import { useAuth } from '../context/AuthContext';
@@ -93,6 +94,7 @@ export function PodcastClipperPage() {
   const [downloadNoticeVisible, setDownloadNoticeVisible] = useState(false);
   const [descExpanded, setDescExpanded] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const isContentReady = useSiteReady();
   const { requireAuth } = useAuth();
 
   useEffect(() => {
@@ -139,23 +141,23 @@ export function PodcastClipperPage() {
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || !isContentReady) return;
 
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) {
-      video.pause();
-      return;
-    }
+    video.muted = true;
+    const playVideo = () => {
+      video.play().catch(() => {});
+    };
+
+    playVideo();
 
     if (typeof IntersectionObserver === 'undefined') {
-      video.play().catch(() => {});
       return;
     }
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          video.play().catch(() => {});
+          playVideo();
         } else {
           video.pause();
         }
@@ -165,7 +167,7 @@ export function PodcastClipperPage() {
 
     observer.observe(video);
     return () => observer.disconnect();
-  }, []);
+  }, [isContentReady]);
 
   function handleDownload() {
     const url = PODCAST_CLIPPER_DOWNLOAD_URL.trim();
@@ -291,13 +293,18 @@ export function PodcastClipperPage() {
                     ref={videoRef}
                     className="pc-phone-video"
                     src="/videos/podcast-clipper-phone.mp4"
-                    poster="/videos/podcast-clipper-phone.poster.jpg"
                     autoPlay
                     loop
                     muted
                     playsInline
                     preload="auto"
                     disablePictureInPicture
+                    onLoadedData={(e) => {
+                      if (isContentReady) {
+                        e.currentTarget.muted = true;
+                        e.currentTarget.play().catch(() => {});
+                      }
+                    }}
                     aria-label="Podcast Clipper mobile workflow demo"
                   />
                 </div>

@@ -4687,8 +4687,8 @@ html.is-site-loading body {
 
 .pc-phone-frame {
   width: clamp(190px, 19vw, 236px);
-  aspect-ratio: 540 / 1104;
-  border-radius: 14.5% / 7.1%;
+  aspect-ratio: 540 / 1118;
+  border-radius: 15% / 7.2%;
   overflow: hidden;
   background: #0a0a0a;
   box-shadow: 0 22px 48px rgba(0, 0, 0, 0.14);
