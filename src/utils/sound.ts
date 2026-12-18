@@ -374,20 +374,28 @@ function getLoaderBubblesBuffer(ctx: AudioContext): Promise<AudioBuffer> {
   return cachedLoaderBubblesPromise;
 }
 
+let activeLoaderHandle: LoaderAudioHandle | null = null;
+
 /**
- * Starts (or adopts the pre-React inline bootstrap handle for) the looping 50%-slower
- * "Scroll Digital Bubbles" loader sound for as long as the loading screen is active.
- * Decodes audio eagerly without blocking on `AudioContext.resume()` so playback starts in 0ms.
+ * Starts (or adopts the pre-React inline bootstrap handle for) a single looping
+ * loader sound for as long as the loading screen is active.
  */
 export function startLoaderStalkSound(): LoaderAudioHandle {
+  if (activeLoaderHandle) {
+    return activeLoaderHandle;
+  }
+
   if (typeof window !== 'undefined' && window.__ATELIER_LOADER_AUDIO__) {
     const bootHandle = window.__ATELIER_LOADER_AUDIO__;
     if (!bootHandle.isStopped || !bootHandle.isStopped()) {
-      return {
+      const wrapped: LoaderAudioHandle = {
         stop: () => {
+          activeLoaderHandle = null;
           bootHandle.stop();
         },
       };
+      activeLoaderHandle = wrapped;
+      return wrapped;
     }
   }
 
@@ -489,8 +497,11 @@ export function startLoaderStalkSound(): LoaderAudioHandle {
       .catch(() => undefined);
   }
 
-  return {
+  const handle: LoaderAudioHandle = {
     stop: () => {
+      if (activeLoaderHandle === handle) {
+        activeLoaderHandle = null;
+      }
       if (stopped) return;
       stopped = true;
       detachUnlockListeners();
@@ -520,6 +531,8 @@ export function startLoaderStalkSound(): LoaderAudioHandle {
       gainNode = null;
     },
   };
+  activeLoaderHandle = handle;
+  return handle;
 }
 
 /**
