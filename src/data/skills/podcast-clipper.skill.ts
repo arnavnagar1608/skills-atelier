@@ -8,7 +8,7 @@ export const PODCAST_CLIPPER_DOWNLOAD_URL = '';
 
 export const podcastClipperSkill: SkillItem = {
   slug: 'podcast-clipper',
-  indexCode: '05',
+  indexCode: '01',
   title: 'Podcast Clipper',
   tagline:
     'Turn long podcasts, interviews and talking-head videos (YouTube URLs or local MP4s) into vertical 9:16 Shorts, Reels and TikToks.',

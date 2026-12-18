@@ -23,11 +23,7 @@ export const siteConfig = {
     freeLabel: 'Free',
   },
 
-  nav: [
-    { label: 'Skills Index', to: '/#skills' },
-    { label: 'About Us', to: '/#about' },
-    { label: 'Contact Card', to: '/#visiting-card' },
-  ],
+  nav: [] as { label: string; to: string }[],
 
   hero: {
     eyebrow: 'AI WORKFLOW SKILLS',
