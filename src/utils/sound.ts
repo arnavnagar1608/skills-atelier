@@ -318,7 +318,7 @@ async function renderStalkBuffer(rate: number): Promise<AudioBuffer> {
   mix.connect(offline.destination);
 
   const rendered = await offline.startRendering();
-  const finalized = finalizeBuffer(rendered, -15.5);
+  const finalized = finalizeBuffer(rendered, -7.5);
 
   // Aggressively cut trailing dead/quiet tail (-45 dB below peak) so looping restarts cleanly
   const channels = Array.from({ length: finalized.numberOfChannels }, (_, i) =>
@@ -406,10 +406,18 @@ export function startLoaderStalkSound(): LoaderAudioHandle {
 
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.001, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.85, ctx.currentTime + 0.08);
+      gain.gain.exponentialRampToValueAtTime(1.35, ctx.currentTime + 0.08);
+
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -10;
+      limiter.knee.value = 6;
+      limiter.ratio.value = 4;
+      limiter.attack.value = 0.003;
+      limiter.release.value = 0.15;
 
       node.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(limiter);
+      limiter.connect(ctx.destination);
       node.start();
 
       source = node;
@@ -573,7 +581,7 @@ async function renderDewBuffer(rate: number): Promise<AudioBuffer> {
   mix.connect(offline.destination);
 
   const rendered = await offline.startRendering();
-  return finalizeBuffer(rendered, -19);
+  return finalizeBuffer(rendered, -14);
 }
 
 function getDewBuffer(rate = 48000): Promise<AudioBuffer> {
@@ -613,7 +621,7 @@ export async function playDewSound(): Promise<void> {
     source.buffer = buffer;
 
     const gain = ctx.createGain();
-    gain.gain.value = 1;
+    gain.gain.value = 1.25;
 
     source.connect(gain);
     gain.connect(ctx.destination);
