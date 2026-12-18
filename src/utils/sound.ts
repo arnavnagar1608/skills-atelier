@@ -603,7 +603,7 @@ function getTickertapeBuffer(rate = 48000): Promise<AudioBuffer> {
   return cachedTickertapeBufferPromise;
 }
 
-const TICKERTAPE_PEAK_GAIN = 0.55;
+const TICKERTAPE_PEAK_GAIN = 0.36;
 
 export interface ScrollSoundHandle {
   updateProgress: (progress: number) => void;
